@@ -13,3 +13,5 @@ RC5: mandatory live browser test against the official catalog and bench press as
 RC6: hydrate installed visual references from cached Blob object URLs rather than requesting the same virtual URL through the browser HTTP image cache; revoke detached image URLs. Require official image offline rendering after reload as well. RC5 live evidence: 708 source entries, 111 exact matches, 216 candidate figures, two official 512px images downloaded; RC5 failed the final offline rendering assertion.
 
 RC7: reverse discovery and individually reviewed universal-library import with local figures. Existing master IDs unchanged. Bulk import, semantic deduplication, Portuguese translation at scale, startup restore and combined backup remain pending.
+
+RC8: exclude source IDs already matched forward, batch selection/download for up to 30 visible candidates per search, stable hashed IDs with collision rejection, partial-progress persistence and startup restoration. Original names retained; Portuguese keyword aliases are provisional, not certified translations. Batch install and semantic duplicates still require further evidence; combined backup remains pending.
