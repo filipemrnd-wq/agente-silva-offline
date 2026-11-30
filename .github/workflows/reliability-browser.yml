@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Prepare exact baseline for visual evidence
         run: |
-          git fetch --depth=1 origin 29d90a4746d075cebfe520b24e150307642d677e
+          git fetch --depth=1 origin 85f0b37be595ddf542fe1f75bba806e0068e533b
           mkdir -p /tmp/silva-baseline
           git archive FETCH_HEAD | tar -x -C /tmp/silva-baseline
       - name: Install test-only browser tooling
@@ -30,14 +30,14 @@ jobs:
       - name: Capture actual before and after screens
         if: always()
         run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 &
+          curl -fsS http://127.0.0.1:8765/ >/dev/null || (python3 -m http.server 8765 --bind 127.0.0.1 &)
           python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/silva-baseline &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
           node tests/visual-compare.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.1-before-after
+          name: silva-10.2-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
