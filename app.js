@@ -1,3 +1,4 @@
+// silva-build: 10.4.0-r2
 'use strict';const SILVA_RELEASE='10.4.0';const C=Silva,$=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=x=>x?x.split('-').reverse().join('/'):'—',num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3}),today=()=>C.localDate(),btn=(label,action,cls='',arg='')=>`<button class="${cls}" data-action="${action}" data-arg="${esc(arg)}">${esc(label)}</button>`,go=(name,desc='')=>`<button class="listbtn" data-go="${esc(name)}"><div>${esc(name)}<small>${esc(desc)}</small></div>›</button>`,opt=(items,val)=>items.map(i=>`<option${i===val?' selected':''}>${esc(i)}</option>`).join(''),field=(label,key,val='',type='text',attrs='')=>`<label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(val)}" ${attrs}>`,card=x=>`<div class="card">${x}</div>`,tile=(n,v)=>`<div class="tile"><small>${esc(n)}</small><span class="value">${esc(v)}</span></div>`,bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,read=k=>$('#'+k)?.value??'',numeric=k=>read(k).trim()===''?null:Number(read(k).replace(',','.'));let db,B,screen='Treinar',busy=false,view={period:'Semana',date:today(),metric:'Exercícios',group:'Todos',strengthName:'',unit:'',range:'Todas',query:'',filter:'Planejados',active:0,bodyMetric:'weight',recordId:'',catalogId:''};const notify=(msg,error=false)=>{$('#status').innerHTML=`<div class="notice ${error?'error':''}">${esc(msg)}</div>`};function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('agente-silva-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function get(){return new Promise((res,rej)=>{let t=db.transaction('state'),r=t.objectStore('state').get('main');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function put(b,expected,recovery=null){return new Promise((res,rej)=>{let t=db.transaction('state','readwrite'),s=t.objectStore('state'),r=s.get('main');r.onsuccess=()=>{if((r.result?.revision??0)!==expected){t.abort();return}if(recovery)s.put(recovery,'preRestore');s.put(b,'main')};t.oncomplete=()=>res();t.onabort=()=>rej(Error('Não foi possível salvar. Outra janela pode ter alterado a base. Reabra a aplicação.'));t.onerror=()=>rej(t.error)})}async function commit(next,recovery=null){C.validate(next);const old=B.revision;next.revision=Math.max(next.revision,old+1);await put(next,old,recovery);B=next}async function edit(fn){let n=C.clone(B);fn(n);await commit(n)}function audit(b,type,before,after,reason){b.audit.push({id:C.id('AUD'),at:new Date().toISOString(),type,before,after,reason})}function nav(name){screen=name;view.recordId='';render();if(['Meus dados','Atualizações'].includes(name))refreshRecoveryPoints().catch(()=>{});window.scrollTo(0,0)}function latest(list){return list.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}function selectedSessions(){return C.filter(B,view.date,view.period)}function periodUI(){return `<div class="grid">${['Semana','Mês','Total'].map(p=>btn(p,'period',view.period===p?'active':'',p)).join('')}</div>${view.period==='Total'?'':field('Data de referência','periodDate',view.date,'date')}<p class="muted">${C.bounds(view.date,view.period).map(fmt).join(' a ').replace('31/12/9999','hoje')}</p>`}function ring(p,label){return `<svg class="ring" viewBox="0 0 110 110" role="img" aria-label="${esc(label)}"><circle cx="55" cy="55" r="44" fill="none" stroke="#515151" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#ff8126" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(100,p)*2.7646} 276.46" transform="rotate(-90 55 55)"/><text x="55" y="60">${esc(label)}</text><text class="sub" x="55" y="77">DA META</text></svg>`}function weekCard(date=today(),editable=true){let [a,z]=C.bounds(date,'Semana'),dates=new Set(B.sessions.filter(s=>s.date>=a&&s.date<=z).map(s=>s.date)),goal=B.goals.weeklySince&&z<B.goals.weeklySince?null:B.goals.weekly,p=goal?Math.round(dates.size/goal*100):0;return card(`<div class="row"><h3 style="margin:0">Minha semana</h3><small>${fmt(a).slice(0,5)} – ${fmt(z).slice(0,5)}</small></div><div class="row" style="justify-content:flex-start;margin:12px 0">${goal?ring(p,p+'%'):''}<div><small>Consistência semanal</small><span class="value">${dates.size}${goal?' de '+goal:''}</span><small>Dias treinados</small><p class="accent">${goal?dates.size>=goal?'Meta atingida':'Faltam '+(goal-dates.size)+' dias':'Meta não cadastrada'}</p></div></div><div class="week">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{let dt=new Date(a+'T12:00:00');dt.setDate(dt.getDate()+i);let done=dates.has(C.localDate(dt));return `<div><small>${d}</small><b class="${done?'done':''}" aria-label="${done?'Treino registrado':'Sem registro'}">${done?'✓':'–'}</b></div>`}).join('')}</div>${editable?btn(goal?'Editar meta semanal':'Definir meta semanal','goto','full','Meta semanal'):''}`)}function muscleIntensity(count,max){return count<=0||max<=0?'#484848':count/max<=1/3?'#99552d':count/max<=2/3?'#cf7138':'#ffad70'}
 function muscleStats(sessions,metric){const rows=C.distribution(sessions),key=metric==='Exercícios'?'exercises':'sets',max=Math.max(0,...rows.map(r=>r[key])),total=rows.reduce((s,r)=>s+r[key],0);return {rows,key,max,total,counts:Object.fromEntries(rows.map(r=>[r.group,r[key]]))}}
 function exerciseKey(e){return JSON.stringify([e.catalogId||null,e.name,e.group])}
@@ -69,58 +70,731 @@ function flowEnabled(){return !view.classicMode&&B.preferences.continuousFlow!==
 function training(){const d=B.draft;if(!d||view.advanced||!flowEnabled())return classicTraining();const e=d.exercises[resumeIndex(d)];const all=d.exercises.flatMap(x=>x.sets),done=all.filter(s=>s.done===true).length;return '<section class="quick-training v10-training flow-training"><div class="v10-session-top"><div><small class="v10-kicker">SMART WORKOUT FLOW</small><h2>'+esc(d.routineName||'Meu treino')+'</h2></div>'+btn('Organizar treino','advanced')+'</div>'+(e?progressPanel(d,e):'<p class="muted">Adicione os exercícios prescritos pelo personal.</p>')+'<div class="row">'+btn('Adicionar exercícios','flowPicker','primary')+btn('Um exercício por vez','classicMode')+'</div>'+d.exercises.map((x,i)=>flowExercise(d,x,i)).join('')+'<div class="flow-finish"><div class="flow-rest-mini"><small>Descanso</small><b id="flowRestMini">'+(d.timing?.activeRest?clockText(Math.max(0,d.timing.activeRest.end-Date.now())):'—')+'</b></div>'+btn('Pausar','pause')+btn('Concluir treino · '+done+'/'+all.length,'flowFinish','primary')+'</div>'+discardButton()+'</section>'}
 const REPDB_ORIGIN='https://exercise-dataset.com/';
 const repNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function repCandidates(data){if(!Array.isArray(data?.exercises)||data.exercises.length>3000)throw Error('Catálogo RepDB inválido');const rows=[];for(const m of MASTER_EXERCISES.filter(m=>!m.sourceId)){const aliases=new Set(m.aliases.map(repNorm));const hits=data.exercises.filter(e=>aliases.has(repNorm(e.name_en))||aliases.has(repNorm(e.id)));if(hits.length!==1)continue;const e=hits[0],f=e.images?.flat;if(!f)continue;const phases=[['start',f.start||f.main],['end',f.peak]].filter(([,p])=>typeof p==='string'&&/^images\/flat\/[a-zA-Z0-9_-]+\.webp$/.test(p));if(phases.length)rows.push({id:m.id,name:m.name,sourceId:String(e.id),source:String(e.name_en),equipment:String(e.equipment||''),phases})}return rows}
+function repCandidates(data){if(!Array.isArray(data?.exercises)||data.exercises.length>3000)throw Error('Catálogo RepDB inválido');const rows=[];for(const m of MASTER_EXERCISES.filter(m=>!m.sourceId)){const aliases=new Set(m.aliases.map(repNorm));const reviewedSource={'EX-0149':'cable-tricep-kickback','EX-0239':'cable-kickback'}[m.id];const hits=data.exercises.filter(e=>reviewedSource?e.id===reviewedSource:aliases.has(repNorm(e.name_en))||aliases.has(repNorm(e.id)));if(hits.length!==1)continue;const e=hits[0],f=e.images?.flat;if(!f)continue;const phases=[['start',f.start||f.main],['end',f.peak]].filter(([,p])=>typeof p==='string'&&/^images\/flat\/[a-zA-Z0-9_-]+\.webp$/.test(p));if(phases.length)rows.push({id:m.id,name:m.name,sourceId:String(e.id),source:String(e.name_en),equipment:String(e.equipment||''),phases})}return rows}
 const repGroupMap={chest:'Peito',back:'Costas',lats:'Costas',shoulders:'Ombros',deltoids:'Ombros',biceps:'Bíceps',triceps:'Tríceps',quadriceps:'Quadríceps',quads:'Quadríceps',hamstrings:'Posteriores',glutes:'Glúteos',calves:'Panturrilhas',abs:'Abdômen',abdominals:'Abdômen',core:'Abdômen'};
 const repAnatomy={pectoralis_major:'Peito',pectoralis_minor:'Peito',latissimus_dorsi:'Costas',erector_spinae:'Costas',rhomboids:'Costas',trapezius:'Costas',teres_major:'Costas',anterior_deltoid:'Ombros',lateral_deltoid:'Ombros',posterior_deltoid:'Ombros',deltoids:'Ombros',biceps_brachii:'Bíceps',brachialis:'Bíceps',triceps_brachii:'Tríceps',quadriceps:'Quadríceps',rectus_femoris:'Quadríceps',vastus_lateralis:'Quadríceps',vastus_medialis:'Quadríceps',vastus_intermedius:'Quadríceps',hamstrings:'Posteriores',biceps_femoris:'Posteriores',semitendinosus:'Posteriores',semimembranosus:'Posteriores',gluteus_maximus:'Glúteos',gluteus_medius:'Glúteos',gluteus_minimus:'Glúteos',gastrocnemius:'Panturrilhas',soleus:'Panturrilhas',rectus_abdominis:'Abdômen',transverse_abdominis:'Abdômen',obliques:'Abdômen',external_obliques:'Abdômen',internal_obliques:'Abdômen'};
 function repClassify(e){if(e.category==='cardio'||e.category==='stretching')return 'Outros';const raw=e.primary_muscles??e.muscles?.primary??e.primary_muscle??e.muscle_group??'',primary=Array.isArray(raw)?raw[0]:raw;return repAnatomy[String(primary).toLowerCase()]||repGroupMap[repNorm(primary)]||'Outros'}
 
 const repExtraGroups={infraspinatus_teres_minor:'Ombros',subscapularis:'Ombros',supraspinatus:'Ombros',adductors:'Adutores',abductors:'Abdutores',hip_flexors:'Flexores do quadril',forearm_flexors:'Antebraços',forearm_extensors:'Antebraços',tibialis_anterior:'Tibial anterior',quadratus_lumborum:'Costas'};
-const repActivityLabels={strength:'Musculação',cardio:'Cardio',stretching:'Mobilidade e alongamento'};
+const repActivityLabels={strength:'Musculação',cardio:'Cardio',stretching:'Mobilidade e alongamento',olympic:'Levantamento olímpico',plyometrics:'Pliometria'};
 function repMuscleGroups(values){return [...new Set((Array.isArray(values)?values:[]).map(v=>repAnatomy[v]||repExtraGroups[v]||repGroupMap[repNorm(v)]).filter(Boolean))]}
 function repMetadata(e){return {activity:repActivityLabels[e.category]||'Não classificado',primaryGroups:repMuscleGroups(e.primary_muscles),secondaryGroups:repMuscleGroups(e.secondary_muscles),sourcePrimary:Array.isArray(e.primary_muscles)?e.primary_muscles.filter(x=>typeof x==='string').slice(0,20):[],sourceSecondary:Array.isArray(e.secondary_muscles)?e.secondary_muscles.filter(x=>typeof x==='string').slice(0,20):[]}}
-function repLibraryGroups(){return [...new Set([...C.groups,...Object.values(repExtraGroups),'Cardio','Mobilidade e alongamento'])]}
+function repLibraryGroups(){return [...new Set([...C.groups,...Object.values(repExtraGroups),...Object.values(repActivityLabels)])]}
 function repGroupMatch(e,groups){return !groups.length||groups.some(g=>g===e.group||g===e.activity||e.primaryGroups?.includes(g))}
 async function repRefreshMetadata(data){const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key);if(!old)return 0;const list=await old.json(),byId=new Map(data.exercises.map(e=>[String(e.id),e]));let count=0;const next=list.map(m=>{const e=byId.get(m.sourceId);if(!e)return m;count++;return {...m,...repMetadata(e),group:repClassify(e),aliases:[...new Set([...m.aliases,repSuggestedName(m.name)])].slice(0,10)}});await cache.put(key,new Response(JSON.stringify(next),{headers:{'Content-Type':'application/json'}}));for(const m of next){const i=MASTER_EXERCISES.findIndex(x=>x.id===m.id&&x.sourceId===m.sourceId);if(i>=0)MASTER_EXERCISES[i]=m}return count}
 
-function repReverse(data,includeInstalled=false){const matched=new Set(repCandidates(data).map(r=>r.sourceId));const names=new Set(MASTER_EXERCISES.filter(m=>!m.sourceId).flatMap(m=>[m.name,...m.aliases]).map(repNorm)),seen=new Set();return data.exercises.filter(e=>{const n=repNorm(e.name_en),id=String(e.id||'');if(!n||!id||matched.has(id)||(!includeInstalled&&MASTER_EXERCISES.some(m=>m.sourceId===id))||names.has(n)||names.has(repNorm(id))||seen.has(n))return false;seen.add(n);return true}).map(e=>{const f=e.images?.flat||{},raw=e.primary_muscles??e.muscles?.primary??e.primary_muscle??e.muscle_group??'',primary=Array.isArray(raw)?raw[0]:raw;return {sourceId:String(e.id),name:String(e.name_en).slice(0,120),group:repClassify(e),...repMetadata(e),equipment:String(e.equipment||'').slice(0,100),phases:[['start',f.start||f.main],['end',f.peak]].filter(([,p])=>typeof p==='string'&&/^images\/flat\/[a-zA-Z0-9_-]+\.webp$/.test(p))}}).filter(r=>r.phases.length)}
-const repPortuguese={"90-90-hold":"Alongamento 90/90","90-90-switch":"Transição 90/90","air-bike":"Bicicleta com resistência a ar","archer-pull-ups":"Barra fixa arqueiro","archer-push-ups":"Flexão de braços arqueiro","assisted-dips":"Paralelas assistidas na máquina","assisted-pull-ups":"Barra fixa assistida","back-lever":"Alavanca dorsal (back lever)","balance-dome-crunch":"Abdominal sobre meia bola de equilíbrio","balance-dome-glute-bridge":"Ponte de glúteos sobre meia bola de equilíbrio","balance-dome-plank":"Prancha sobre meia bola de equilíbrio","balance-dome-push-up":"Flexão sobre meia bola de equilíbrio","balance-dome-single-leg-stand":"Equilíbrio unipodal sobre meia bola","balance-dome-squat":"Agachamento sobre meia bola de equilíbrio","balance-dome-squat-hold":"Agachamento isométrico sobre meia bola","balance-dome-stand":"Equilíbrio em pé sobre meia bola","balance-dome-step-up":"Subida na meia bola de equilíbrio","ball-pike":"Flexão de quadril em V com bola suíça","band-assisted-pull-ups":"Barra fixa assistida com elástico","band-pull-apart":"Abertura de braços com elástico","band-pull-through":"Extensão de quadril com elástico entre as pernas","band-shoulder-external-rotation":"Rotação externa de ombro com elástico","banded-adductor-stretch":"Alongamento de adutores com elástico","banded-ankle-stretch":"Alongamento de tornozelo com elástico","banded-calf-stretch":"Alongamento de panturrilha com elástico","banded-chest-stretch":"Alongamento de peitoral com elástico","banded-clamshell":"Abdução de quadril em concha com elástico","banded-figure-4-stretch":"Alongamento em figura quatro com elástico","banded-fire-hydrant":"Abdução de quadril em quatro apoios com elástico","banded-glute-bridge":"Ponte de glúteos com elástico","banded-good-morning":"Bom dia com elástico","banded-hamstring-stretch":"Alongamento de posteriores de coxa com elástico","banded-hip-thrust":"Elevação pélvica com elástico","banded-it-band-stretch":"Alongamento da região iliotibial com elástico","banded-kneeling-hip-thrust":"Extensão de quadril ajoelhado com elástico","banded-lat-stretch":"Alongamento de dorsais com elástico","banded-lateral-walk":"Caminhada lateral com elástico","banded-overhead-press":"Desenvolvimento de ombros com elástico","banded-pallof-press":"Press Pallof com elástico","banded-push-up":"Flexão de braços com elástico","banded-rear-delt-stretch":"Alongamento de deltoide posterior com elástico","banded-romanian-deadlift":"Levantamento terra romeno com elástico","banded-seated-hip-abduction":"Abdução de quadril sentado com elástico","banded-shoulder-stretch":"Alongamento de ombros com elástico","banded-squat":"Agachamento com elástico","banded-standing-curl":"Flexão de joelho em pé com elástico","banded-standing-hip-abduction":"Abdução de quadril em pé com elástico","banded-standing-hip-adduction":"Adução de quadril em pé com elástico","banded-standing-row":"Remada em pé com elástico","banded-sumo-walk":"Caminhada sumô com elástico","banded-terminal-knee-extension":"Extensão terminal de joelho com elástico","banded-triceps-stretch":"Alongamento de tríceps com elástico","barbell-ab-rollout":"Abdominal com rolamento de barra","barbell-box-squat":"Agachamento no caixote com barra","barbell-bulgarian-split-squat":"Agachamento búlgaro com barra","barbell-calf-raise":"Elevação de panturrilhas com barra","barbell-isometric-squat-hold":"Agachamento isométrico com barra","barbell-preacher-curl":"Rosca Scott com barra","barbell-pullover":"Pullover com barra","barbell-rear-delt-row":"Remada com barra para deltoide posterior","barbell-row":"Remada curvada com barra","barbell-wrist-curl":"Flexão de punho com barra","barbell-zercher-hold":"Sustentação Zercher com barra","barbell-zercher-squat-hold":"Agachamento Zercher isométrico","battle-rope-double-slam":"Batida simultânea de cordas navais","battle-ropes":"Cordas navais","bear-crawl":"Caminhada do urso","bear-plank-hold":"Prancha do urso isométrica","behind-the-back-barbell-shrug":"Encolhimento com barra atrás do corpo","behind-the-neck-lat-pulldown":"Puxada alta atrás da nuca","behind-the-neck-press":"Desenvolvimento atrás da nuca","behind-the-neck-pull-ups":"Barra fixa atrás da nuca","bench-adductor-stretch":"Alongamento de adutores no banco","bench-ankle-stretch":"Alongamento de tornozelo no banco","bench-bulgarian-split-stretch":"Alongamento búlgaro no banco","bench-calf-stretch":"Alongamento de panturrilha no banco","bench-chest-stretch":"Alongamento de peitoral no banco","bench-childs-pose":"Postura da criança no banco","bench-couch-stretch":"Alongamento de flexores do quadril no banco (couch stretch)","bench-decline-plank-hold":"Prancha declinada isométrica no banco","bench-dips":"Tríceps no banco","bench-figure-4-glute-stretch":"Alongamento de glúteos em figura quatro no banco","bench-hamstring-stretch":"Alongamento de posteriores de coxa no banco","bench-hollow-hold":"Hollow hold no banco","bench-lat-stretch":"Alongamento de dorsais no banco","bench-leg-pull-in":"Abdominal com recolhimento de pernas no banco","bench-pull":"Remada deitado no banco","bent-arm-barbell-pullover":"Pullover com barra e cotovelos flexionados","bent-arm-ez-bar-pullover":"Pullover com barra W e cotovelos flexionados","bent-knee-copenhagen-raises":"Elevação em prancha Copenhagen com joelho flexionado","bent-over-db-row":"Remada curvada com halteres","bent-over-ez-bar-row":"Remada curvada com barra W","bicep-curl":"Rosca direta com halteres","bird-dog-hold":"Bird dog isométrico","boat-pose":"Postura do barco","bodyweight-good-morning":"Bom dia com peso corporal","bodyweight-lateral-raise":"Elevação lateral sem carga externa","bodyweight-overhead-press":"Desenvolvimento de ombros sem carga externa","bodyweight-reverse-lunge":"Afundo reverso com peso corporal","bow-pose":"Postura do arco","box-jump":"Salto no caixote","box-squat":"Agachamento no caixote","bulgarian-split-squat":"Agachamento búlgaro","burpees":"Burpee","butterfly-stretch":"Alongamento borboleta","cable-bent-over-row":"Remada curvada na polia","cable-fly":"Crucifixo na polia","cable-hammer-curl":"Rosca martelo na polia","cable-overhead-tricep-extension":"Tríceps acima da cabeça na polia","cable-pallof-press":"Press Pallof na polia","cable-reverse-fly":"Crucifixo inverso na polia","cable-tricep-kickback":"Tríceps coice na polia","cable-wrist-curl":"Flexão de punho na polia","calf-raise-hold":"Elevação isométrica de panturrilhas","camel-pose":"Postura do camelo","captains-chair-leg-raise":"Elevação de pernas na cadeira romana","cat-cow":"Gato-vaca","cat-stretch":"Alongamento do gato","chair-pose":"Postura da cadeira","cheat-curl":"Rosca com impulso","chest-press-machine":"Supino na máquina","chest-supported-dumbbell-shrug":"Encolhimento com halteres e apoio peitoral","chest-supported-kettlebell-row":"Remada com kettlebell e apoio peitoral","chest-supported-smith-machine-row":"Remada no Smith com apoio peitoral","childs-pose":"Postura da criança","chin-tuck-hold":"Retração cervical isométrica","chin-ups":"Barra fixa supinada","clamshells":"Abdução de quadril em concha","clamshells-hold":"Abdução de quadril em concha isométrica","clap-push-ups":"Flexão de braços com palmas","clean":"Clean (encaixe olímpico)","clean-and-jerk":"Arremesso olímpico (clean and jerk)","close-grip-barbell-curl":"Rosca direta com barra e pegada fechada","close-grip-db-bench-press":"Supino com halteres e pegada fechada","close-grip-ez-bar-bench-press":"Supino com barra W e pegada fechada","close-grip-ez-bar-curl":"Rosca com barra W e pegada fechada","close-grip-incline-bench":"Supino inclinado com pegada fechada","close-grip-lat-pulldown":"Puxada alta com pegada fechada","close-grip-pull-ups":"Barra fixa com pegada fechada","close-grip-push-ups":"Flexão de braços com pegada fechada","close-stance-leg-press":"Leg press com pés próximos","cobra-stretch":"Alongamento da cobra","cocoons":"Abdominal casulo (cocoon)","commando-pull-up":"Barra fixa commando","copenhagen-plank-raises":"Elevação em prancha Copenhagen","cossack-squat":"Agachamento cossaco","cow-face-pose":"Postura da cara de vaca","crab-dips":"Tríceps em posição de caranguejo","crescent-lunge":"Afundo alto (postura crescente)","cross-body-crunch":"Abdominal cruzado","cross-body-shoulder-stretch":"Alongamento de ombro cruzado à frente","crow-pose":"Postura do corvo","crunches":"Abdominal curto","cycling":"Ciclismo","dancer-pose":"Postura do dançarino","db-goblet-squat":"Agachamento goblet com halter","db-kickstand-deadlift":"Levantamento terra com halter e apoio escalonado","db-overhead-carry":"Caminhada com halter acima da cabeça","db-preacher-curl":"Rosca Scott com halteres","db-reverse-curl":"Rosca inversa com halteres","db-reverse-wrist-curl":"Extensão de punho com halter","db-somersault-squat":"Agachamento somersault com halter","db-step-up-to-balance":"Subida no banco com halteres e equilíbrio","db-svend-press":"Press Svend com halteres","dead-bug-hold":"Dead bug isométrico","deadlift":"Levantamento terra com barra","decline-bench-press-barbell":"Supino declinado com barra","decline-bench-press-ez-bar":"Supino declinado com barra W","decline-crunch":"Abdominal curto declinado","decline-db-fly":"Crucifixo declinado com halteres","deep-squat-hold":"Agachamento profundo isométrico","deficit-deadlift":"Levantamento terra em déficit","deficit-push-ups":"Flexão de braços em déficit","diamond-push-ups":"Flexão diamante","dips":"Paralelas com ênfase no peitoral","dolphin-pose":"Postura do golfinho","donkey-calf-raise":"Elevação de panturrilhas tipo burrinho","doorway-chest-stretch":"Alongamento de peitoral no batente","double-db-kickstand-deadlift":"Levantamento terra com dois halteres e apoio escalonado","double-db-overhead-carry":"Caminhada com dois halteres acima da cabeça","double-kettlebell-bicep-curl":"Rosca de bíceps com dois kettlebells","double-kettlebell-clean":"Clean com dois kettlebells","double-kettlebell-clean-and-press":"Clean and press com dois kettlebells","double-kettlebell-dead-clean":"Dead clean com dois kettlebells","double-kettlebell-dead-split-snatch":"Dead split snatch com dois kettlebells","double-kettlebell-jerk":"Jerk com dois kettlebells","double-kettlebell-overhead-carry":"Caminhada com dois kettlebells acima da cabeça","double-kettlebell-overhead-press":"Desenvolvimento com dois kettlebells","double-kettlebell-push-press":"Push press com dois kettlebells","double-kettlebell-rear-delt-row":"Remada com dois kettlebells para deltoide posterior","double-kettlebell-row":"Remada com dois kettlebells","double-kettlebell-split-jerk":"Split jerk com dois kettlebells","double-kettlebell-swing-snatch":"Swing snatch com dois kettlebells","downward-dog":"Postura do cachorro olhando para baixo","downward-dog-knee-tuck":"Cachorro olhando para baixo com recolhimento de joelho","downward-dog-pedal":"Pedalada na postura do cachorro olhando para baixo","downward-dog-to-knee-drive":"Cachorro olhando para baixo com avanço de joelho","downward-dog-to-low-lunge":"Transição do cachorro olhando para baixo ao afundo baixo","downward-dog-to-plank":"Transição do cachorro olhando para baixo à prancha","downward-dog-to-upward-dog":"Transição do cachorro olhando para baixo ao cachorro olhando para cima","dragon-flag":"Dragon flag (bandeira do dragão)","dumbbell-bench-pull":"Remada deitado no banco com halteres","dumbbell-clean-and-press":"Clean and press com halteres","dumbbell-curl-and-press":"Rosca e desenvolvimento com halteres","dumbbell-deadlift":"Levantamento terra com halteres","dumbbell-face-pull":"Face pull com halteres","dumbbell-farmers-walk":"Caminhada do fazendeiro com halteres","dumbbell-floor-press":"Supino no chão com halteres","dumbbell-front-raise":"Elevação frontal com halteres","dumbbell-front-squat":"Agachamento frontal com halteres","dumbbell-pistol-squat":"Agachamento pistola com halter","dumbbell-push-press":"Push press com halteres","dumbbell-reverse-fly":"Crucifixo inverso com halteres","dumbbell-romanian-deadlift":"Levantamento terra romeno com halteres","dumbbell-shoulder-press":"Desenvolvimento de ombros com halteres","dumbbell-snatch":"Arranco com halter (snatch)","dumbbell-split-squat":"Agachamento em base dividida com halteres","dumbbell-tricep-extension":"Extensão de tríceps com halter","dumbbell-upright-row":"Remada alta com halteres","dumbbell-windmill":"Windmill com halter","dumbbell-wrist-curl":"Flexão de punho com halter","eagle-pose":"Postura da águia","easy-pose":"Postura fácil (sukhasana)","elliptical-trainer":"Elíptico","extended-side-angle":"Postura do ângulo lateral estendido","ez-bar-bench-press":"Supino com barra W","ez-bar-front-raise":"Elevação frontal com barra W","ez-bar-lying-tricep-extension":"Tríceps testa com barra W","ez-bar-overhead-extension":"Tríceps acima da cabeça com barra W","ez-bar-pullover":"Pullover com barra W","ez-bar-reverse-curl":"Rosca inversa com barra W","ez-bar-reverse-grip-row":"Remada com barra W e pegada supinada","ez-bar-romanian-deadlift":"Levantamento terra romeno com barra W","ez-bar-shrug":"Encolhimento com barra W","ez-bar-spider-curl":"Rosca spider com barra W","ez-bar-upright-row":"Remada alta com barra W","ez-bar-wrist-curl":"Flexão de punho com barra W","fish-pose":"Postura do peixe","flexed-arm-hang":"Suspensão isométrica com braços flexionados","floor-ez-bar-press":"Supino no chão com barra W","floor-kettlebell-pullover":"Pullover no chão com kettlebell","flutter-kicks":"Abdominal com chutes alternados","frog-stretch":"Alongamento do sapo","front-lever":"Front lever (alavanca frontal)","garland-pose":"Postura da guirlanda","glute-bridge-hold":"Ponte de glúteos isométrica","glute-kickback":"Extensão de quadril (glute kickback)","glute-kickback-hold":"Extensão de quadril isométrica","hack-squat-calf-raise":"Elevação de panturrilhas na máquina hack","half-kneeling-hip-flexor-rock":"Mobilização de flexores do quadril em meio-ajoelhado","half-moon-pose":"Postura da meia-lua","handstand-hold":"Parada de mãos isométrica","handstand-push-ups":"Flexão de braços em parada de mãos","hang-clean":"Hang clean","hang-power-clean":"Hang power clean","hang-snatch":"Hang snatch (arranco a partir da suspensão)","hanging-l-sit":"Sustentação em L na barra","hanging-pike":"Elevação em pike na barra","hanging-tuck-hold":"Suspensão isométrica com joelhos recolhidos","happy-baby":"Postura do bebê feliz","head-to-knee-pose":"Postura da cabeça ao joelho","heel-elevated-squat":"Agachamento com calcanhares elevados","heel-flicks":"Corrida com calcanhares nos glúteos","heel-to-toe-walk":"Marcha em tandem (calcanhar à ponta do pé)","heel-touches":"Abdominal com toques nos calcanhares","hero-pose":"Postura do herói","hex-bar-deadlift":"Levantamento terra com barra hexagonal","high-foot-leg-press":"Leg press com pés altos","high-knees":"Corrida com joelhos altos","high-plank":"Prancha alta","hip-abduction":"Abdução de quadril na máquina","hip-adduction":"Adução de quadril","human-flag":"Bandeira humana (human flag)","hyperextension-hold-bench":"Extensão lombar isométrica no banco","inchworm":"Caminhada da lagarta (inchworm)","incline-bench-ez-bar-press":"Supino inclinado com barra W","incline-bench-press":"Supino inclinado com barra","incline-dumbbell-fly":"Crucifixo inclinado com halteres","incline-hammer-curl":"Rosca martelo no banco inclinado","incline-plank-hold":"Prancha inclinada isométrica","incline-treadmill-walk":"Caminhada na esteira inclinada","isometric-neck-side":"Flexão lateral cervical isométrica","isometric-split-squat":"Agachamento em base dividida isométrico","jackknife-sit-up":"Abdominal canivete","jefferson-curl":"Jefferson curl","jump-rope":"Pular corda","jump-squat":"Agachamento com salto","jumping-jacks":"Polichinelos","kb-step-up-to-balance":"Subida no banco com kettlebells e equilíbrio","kettlebell-bottoms-up-hold":"Sustentação com kettlebell invertido (bottoms-up)","kettlebell-bulgarian-split-squat":"Agachamento búlgaro com kettlebell","kettlebell-close-grip-floor-press":"Supino no chão com kettlebell e pegada fechada","kettlebell-concentration-curl":"Rosca concentrada com kettlebell","kettlebell-curl":"Rosca de bíceps com kettlebell","kettlebell-curl-iso-hold":"Rosca isométrica com kettlebell","kettlebell-deadlift":"Levantamento terra com kettlebell","kettlebell-farmers-walk":"Caminhada do fazendeiro com kettlebell","kettlebell-floor-press":"Supino no chão com kettlebell","kettlebell-goblet-lunge":"Afundo goblet com kettlebell","kettlebell-halo":"Halo com kettlebell","kettlebell-hammer-curl":"Rosca martelo com kettlebell","kettlebell-hip-thrust":"Elevação pélvica com kettlebell","kettlebell-kickstand-deadlift":"Levantamento terra com kettlebell e apoio escalonado","kettlebell-lunge-press":"Afundo com desenvolvimento e kettlebell","kettlebell-offset-reverse-lunge-and-press":"Afundo reverso e desenvolvimento com kettlebell em carga assimétrica","kettlebell-overhead-carry":"Caminhada com kettlebell acima da cabeça","kettlebell-overhead-hold":"Sustentação com kettlebell acima da cabeça","kettlebell-overhead-tricep-extension":"Tríceps acima da cabeça com kettlebell","kettlebell-pistol-squat":"Agachamento pistola com kettlebell","kettlebell-pullover":"Pullover com kettlebell","kettlebell-rack-hold":"Sustentação com kettlebell em posição rack","kettlebell-reverse-lunge":"Afundo reverso com kettlebell","kettlebell-reverse-wrist-curl":"Extensão de punho com kettlebell","kettlebell-rotational-lunge":"Afundo com rotação e kettlebell","kettlebell-russian-twist":"Rotação russa com kettlebell","kettlebell-shrug":"Encolhimento com kettlebell","kettlebell-single-leg-deadlift":"Levantamento terra unilateral com kettlebell","kettlebell-skull-crusher":"Tríceps testa com kettlebell","kettlebell-squat":"Agachamento com kettlebell","kettlebell-sumo-deadlift":"Levantamento terra sumô com kettlebell","kettlebell-sumo-high-pull":"Puxada alta sumô com kettlebell","kettlebell-svend-press":"Press Svend com kettlebell","kettlebell-swing":"Swing com kettlebell","kettlebell-swing-clean":"Swing clean com kettlebell","kettlebell-tibialis-raise":"Elevação de tibial anterior com kettlebell","kettlebell-turkish-get-ups":"Levantamento turco com kettlebell","kettlebell-windmills":"Windmill com kettlebell","kettlebell-wrist-curl":"Flexão de punho com kettlebell","knee-push-ups":"Flexão de braços com joelhos apoiados","knee-to-chest-stretch":"Alongamento com joelho ao peito","kneeling-cable-row":"Remada ajoelhada na polia","kneeling-hip-flexor-stretch":"Alongamento de flexores do quadril ajoelhado","kneeling-wrist-stretch":"Alongamento de punhos ajoelhado","l-sit":"Sustentação em L (L-sit)","landmine-press":"Desenvolvimento landmine","landmine-single-arm-overhead-hold":"Sustentação unilateral acima da cabeça em landmine","lateral-leg-swing":"Balanço lateral de perna","lean-back-90-90-hold":"Alongamento 90/90 inclinado para trás","leg-press":"Leg press","leg-swing-front-to-back":"Balanço de perna para frente e para trás","legs-up-the-wall":"Postura das pernas na parede","lizard-stretch":"Alongamento do lagarto","locust-pose":"Postura do gafanhoto","low-lunge":"Afundo baixo","low-lunge-to-half-split":"Transição do afundo baixo ao meio espacate","lunge":"Afundo","lying-quad-stretch":"Alongamento de quadríceps deitado","lying-tricep-extension":"Tríceps testa (extensão de tríceps deitado)","machine-back-extension":"Extensão lombar na máquina","machine-bicep-curl":"Rosca de bíceps na máquina"};
-function repLocalizedName(m){return repPortuguese[m.sourceId]||m.name}
+// Preserve the existing triceps candidate and its identity after correcting the forward match.
+function repReverse(data,includeInstalled=false){const matched=new Set(repCandidates(data).map(r=>r.sourceId));const names=new Set(MASTER_EXERCISES.filter(m=>!m.sourceId).flatMap(m=>[m.name,...m.aliases]).map(repNorm)),seen=new Set();return data.exercises.filter(e=>{const n=repNorm(e.name_en),id=String(e.id||'');if(!n||!id||(matched.has(id)&&id!=='cable-tricep-kickback')||(!includeInstalled&&MASTER_EXERCISES.some(m=>m.sourceId===id))||names.has(n)||names.has(repNorm(id))||seen.has(n))return false;seen.add(n);return true}).map(e=>{const f=e.images?.flat||{},raw=e.primary_muscles??e.muscles?.primary??e.primary_muscle??e.muscle_group??'',primary=Array.isArray(raw)?raw[0]:raw;return {sourceId:String(e.id),name:String(e.name_en).slice(0,120),group:repClassify(e),...repMetadata(e),equipment:String(e.equipment||'').slice(0,100),phases:[['start',f.start||f.main],['end',f.peak]].filter(([,p])=>typeof p==='string'&&/^images\/flat\/[a-zA-Z0-9_-]+\.webp$/.test(p))}}).filter(r=>r.phases.length)}
+const repPortuguese={
+  "90-90-hold": "Alongamento 90/90",
+  "90-90-switch": "Transição 90/90",
+  "air-bike": "Bicicleta com resistência a ar",
+  "archer-pull-ups": "Barra fixa arqueiro",
+  "archer-push-ups": "Flexão de braços arqueiro",
+  "assisted-dips": "Paralelas assistidas na máquina",
+  "assisted-pull-ups": "Barra fixa assistida",
+  "back-lever": "Alavanca dorsal (back lever)",
+  "balance-dome-crunch": "Abdominal sobre meia bola de equilíbrio",
+  "balance-dome-glute-bridge": "Ponte de glúteos sobre meia bola de equilíbrio",
+  "balance-dome-plank": "Prancha sobre meia bola de equilíbrio",
+  "balance-dome-push-up": "Flexão sobre meia bola de equilíbrio",
+  "balance-dome-single-leg-stand": "Equilíbrio unipodal sobre meia bola",
+  "balance-dome-squat": "Agachamento sobre meia bola de equilíbrio",
+  "balance-dome-squat-hold": "Agachamento isométrico sobre meia bola",
+  "balance-dome-stand": "Equilíbrio em pé sobre meia bola",
+  "balance-dome-step-up": "Subida na meia bola de equilíbrio",
+  "ball-pike": "Flexão de quadril em V com bola suíça",
+  "band-assisted-pull-ups": "Barra fixa assistida com elástico",
+  "band-pull-apart": "Abertura de braços com elástico",
+  "band-pull-through": "Extensão de quadril com elástico entre as pernas",
+  "band-shoulder-external-rotation": "Rotação externa de ombro com elástico",
+  "banded-adductor-stretch": "Alongamento de adutores com elástico",
+  "banded-ankle-stretch": "Alongamento de tornozelo com elástico",
+  "banded-calf-stretch": "Alongamento de panturrilha com elástico",
+  "banded-chest-stretch": "Alongamento de peitoral com elástico",
+  "banded-clamshell": "Abdução de quadril em concha com elástico",
+  "banded-figure-4-stretch": "Alongamento em figura quatro com elástico",
+  "banded-fire-hydrant": "Abdução de quadril em quatro apoios com elástico",
+  "banded-glute-bridge": "Ponte de glúteos com elástico",
+  "banded-good-morning": "Bom dia com elástico",
+  "banded-hamstring-stretch": "Alongamento de posteriores de coxa com elástico",
+  "banded-hip-thrust": "Elevação pélvica com elástico",
+  "banded-it-band-stretch": "Alongamento da região iliotibial com elástico",
+  "banded-kneeling-hip-thrust": "Extensão de quadril ajoelhado com elástico",
+  "banded-lat-stretch": "Alongamento de dorsais com elástico",
+  "banded-lateral-walk": "Caminhada lateral com elástico",
+  "banded-overhead-press": "Desenvolvimento de ombros com elástico",
+  "banded-pallof-press": "Press Pallof com elástico",
+  "banded-push-up": "Flexão de braços com elástico",
+  "banded-rear-delt-stretch": "Alongamento de deltoide posterior com elástico",
+  "banded-romanian-deadlift": "Levantamento terra romeno com elástico",
+  "banded-seated-hip-abduction": "Abdução de quadril sentado com elástico",
+  "banded-shoulder-stretch": "Alongamento de ombros com elástico",
+  "banded-squat": "Agachamento com elástico",
+  "banded-standing-curl": "Flexão de joelho em pé com elástico",
+  "banded-standing-hip-abduction": "Abdução de quadril em pé com elástico",
+  "banded-standing-hip-adduction": "Adução de quadril em pé com elástico",
+  "banded-standing-row": "Remada em pé com elástico",
+  "banded-sumo-walk": "Caminhada sumô com elástico",
+  "banded-terminal-knee-extension": "Extensão terminal de joelho com elástico",
+  "banded-triceps-stretch": "Alongamento de tríceps com elástico",
+  "barbell-ab-rollout": "Abdominal com rolamento de barra",
+  "barbell-box-squat": "Agachamento no caixote com barra",
+  "barbell-bulgarian-split-squat": "Agachamento búlgaro com barra",
+  "barbell-calf-raise": "Elevação de panturrilhas com barra",
+  "barbell-isometric-squat-hold": "Agachamento isométrico com barra",
+  "barbell-preacher-curl": "Rosca Scott com barra",
+  "barbell-pullover": "Pullover com barra",
+  "barbell-rear-delt-row": "Remada com barra para deltoide posterior",
+  "barbell-row": "Remada curvada com barra",
+  "barbell-wrist-curl": "Flexão de punho com barra",
+  "barbell-zercher-hold": "Sustentação Zercher com barra",
+  "barbell-zercher-squat-hold": "Agachamento Zercher isométrico",
+  "battle-rope-double-slam": "Batida simultânea de cordas navais",
+  "battle-ropes": "Cordas navais",
+  "bear-crawl": "Caminhada do urso",
+  "bear-plank-hold": "Prancha do urso isométrica",
+  "behind-the-back-barbell-shrug": "Encolhimento com barra atrás do corpo",
+  "behind-the-neck-lat-pulldown": "Puxada alta atrás da nuca",
+  "behind-the-neck-press": "Desenvolvimento atrás da nuca",
+  "behind-the-neck-pull-ups": "Barra fixa atrás da nuca",
+  "bench-adductor-stretch": "Alongamento de adutores no banco",
+  "bench-ankle-stretch": "Alongamento de tornozelo no banco",
+  "bench-bulgarian-split-stretch": "Alongamento búlgaro no banco",
+  "bench-calf-stretch": "Alongamento de panturrilha no banco",
+  "bench-chest-stretch": "Alongamento de peitoral no banco",
+  "bench-childs-pose": "Postura da criança no banco",
+  "bench-couch-stretch": "Alongamento de flexores do quadril no banco (couch stretch)",
+  "bench-decline-plank-hold": "Prancha declinada isométrica no banco",
+  "bench-dips": "Tríceps no banco",
+  "bench-figure-4-glute-stretch": "Alongamento de glúteos em figura quatro no banco",
+  "bench-hamstring-stretch": "Alongamento de posteriores de coxa no banco",
+  "bench-hollow-hold": "Hollow hold no banco",
+  "bench-lat-stretch": "Alongamento de dorsais no banco",
+  "bench-leg-pull-in": "Abdominal com recolhimento de pernas no banco",
+  "bench-pull": "Remada deitado no banco",
+  "bent-arm-barbell-pullover": "Pullover com barra e cotovelos flexionados",
+  "bent-arm-ez-bar-pullover": "Pullover com barra W e cotovelos flexionados",
+  "bent-knee-copenhagen-raises": "Elevação em prancha Copenhagen com joelho flexionado",
+  "bent-over-db-row": "Remada curvada com halteres",
+  "bent-over-ez-bar-row": "Remada curvada com barra W",
+  "bicep-curl": "Rosca direta com halteres",
+  "bird-dog-hold": "Bird dog isométrico",
+  "boat-pose": "Postura do barco",
+  "bodyweight-good-morning": "Bom dia com peso corporal",
+  "bodyweight-lateral-raise": "Elevação lateral sem carga externa",
+  "bodyweight-overhead-press": "Desenvolvimento de ombros sem carga externa",
+  "bodyweight-reverse-lunge": "Afundo reverso com peso corporal",
+  "bow-pose": "Postura do arco",
+  "box-jump": "Salto no caixote",
+  "box-squat": "Agachamento no caixote",
+  "bulgarian-split-squat": "Agachamento búlgaro",
+  "burpees": "Burpee",
+  "butterfly-stretch": "Alongamento borboleta",
+  "cable-bent-over-row": "Remada curvada na polia",
+  "cable-fly": "Crucifixo na polia",
+  "cable-hammer-curl": "Rosca martelo na polia",
+  "cable-overhead-tricep-extension": "Tríceps acima da cabeça na polia",
+  "cable-pallof-press": "Press Pallof na polia",
+  "cable-reverse-fly": "Crucifixo inverso na polia",
+  "cable-tricep-kickback": "Tríceps coice na polia",
+  "cable-wrist-curl": "Flexão de punho na polia",
+  "calf-raise-hold": "Elevação isométrica de panturrilhas",
+  "camel-pose": "Postura do camelo",
+  "captains-chair-leg-raise": "Elevação de pernas na cadeira romana",
+  "cat-cow": "Gato-vaca",
+  "cat-stretch": "Alongamento do gato",
+  "chair-pose": "Postura da cadeira",
+  "cheat-curl": "Rosca com impulso",
+  "chest-press-machine": "Supino na máquina",
+  "chest-supported-dumbbell-shrug": "Encolhimento com halteres e apoio peitoral",
+  "chest-supported-kettlebell-row": "Remada com kettlebell e apoio peitoral",
+  "chest-supported-smith-machine-row": "Remada no Smith com apoio peitoral",
+  "childs-pose": "Postura da criança",
+  "chin-tuck-hold": "Retração cervical isométrica",
+  "chin-ups": "Barra fixa supinada",
+  "clamshells": "Abdução de quadril em concha",
+  "clamshells-hold": "Abdução de quadril em concha isométrica",
+  "clap-push-ups": "Flexão de braços com palmas",
+  "clean": "Clean (encaixe olímpico)",
+  "clean-and-jerk": "Arremesso olímpico (clean and jerk)",
+  "close-grip-barbell-curl": "Rosca direta com barra e pegada fechada",
+  "close-grip-db-bench-press": "Supino com halteres e pegada fechada",
+  "close-grip-ez-bar-bench-press": "Supino com barra W e pegada fechada",
+  "close-grip-ez-bar-curl": "Rosca com barra W e pegada fechada",
+  "close-grip-incline-bench": "Supino inclinado com pegada fechada",
+  "close-grip-lat-pulldown": "Puxada alta com pegada fechada",
+  "close-grip-pull-ups": "Barra fixa com pegada fechada",
+  "close-grip-push-ups": "Flexão de braços com pegada fechada",
+  "close-stance-leg-press": "Leg press com pés próximos",
+  "cobra-stretch": "Alongamento da cobra",
+  "cocoons": "Abdominal casulo (cocoon)",
+  "commando-pull-up": "Barra fixa commando",
+  "copenhagen-plank-raises": "Elevação em prancha Copenhagen",
+  "cossack-squat": "Agachamento cossaco",
+  "cow-face-pose": "Postura da cara de vaca",
+  "crab-dips": "Tríceps em posição de caranguejo",
+  "crescent-lunge": "Afundo alto (postura crescente)",
+  "cross-body-crunch": "Abdominal cruzado",
+  "cross-body-shoulder-stretch": "Alongamento de ombro cruzado à frente",
+  "crow-pose": "Postura do corvo",
+  "crunches": "Abdominal curto",
+  "cycling": "Ciclismo",
+  "dancer-pose": "Postura do dançarino",
+  "db-goblet-squat": "Agachamento goblet com halter",
+  "db-kickstand-deadlift": "Levantamento terra com halter e apoio escalonado",
+  "db-overhead-carry": "Caminhada com halter acima da cabeça",
+  "db-preacher-curl": "Rosca Scott com halteres",
+  "db-reverse-curl": "Rosca inversa com halteres",
+  "db-reverse-wrist-curl": "Extensão de punho com halter",
+  "db-somersault-squat": "Agachamento somersault com halter",
+  "db-step-up-to-balance": "Subida no banco com halteres e equilíbrio",
+  "db-svend-press": "Press Svend com halteres",
+  "dead-bug-hold": "Dead bug isométrico",
+  "deadlift": "Levantamento terra com barra",
+  "decline-bench-press-barbell": "Supino declinado com barra",
+  "decline-bench-press-ez-bar": "Supino declinado com barra W",
+  "decline-crunch": "Abdominal curto declinado",
+  "decline-db-fly": "Crucifixo declinado com halteres",
+  "deep-squat-hold": "Agachamento profundo isométrico",
+  "deficit-deadlift": "Levantamento terra em déficit",
+  "deficit-push-ups": "Flexão de braços em déficit",
+  "diamond-push-ups": "Flexão diamante",
+  "dips": "Paralelas com ênfase no peitoral",
+  "dolphin-pose": "Postura do golfinho",
+  "donkey-calf-raise": "Elevação de panturrilhas tipo burrinho",
+  "doorway-chest-stretch": "Alongamento de peitoral no batente",
+  "double-db-kickstand-deadlift": "Levantamento terra com dois halteres e apoio escalonado",
+  "double-db-overhead-carry": "Caminhada com dois halteres acima da cabeça",
+  "double-kettlebell-bicep-curl": "Rosca de bíceps com dois kettlebells",
+  "double-kettlebell-clean": "Clean com dois kettlebells",
+  "double-kettlebell-clean-and-press": "Clean and press com dois kettlebells",
+  "double-kettlebell-dead-clean": "Dead clean com dois kettlebells",
+  "double-kettlebell-dead-split-snatch": "Dead split snatch com dois kettlebells",
+  "double-kettlebell-jerk": "Jerk com dois kettlebells",
+  "double-kettlebell-overhead-carry": "Caminhada com dois kettlebells acima da cabeça",
+  "double-kettlebell-overhead-press": "Desenvolvimento com dois kettlebells",
+  "double-kettlebell-push-press": "Push press com dois kettlebells",
+  "double-kettlebell-rear-delt-row": "Remada com dois kettlebells para deltoide posterior",
+  "double-kettlebell-row": "Remada com dois kettlebells",
+  "double-kettlebell-split-jerk": "Split jerk com dois kettlebells",
+  "double-kettlebell-swing-snatch": "Swing snatch com dois kettlebells",
+  "downward-dog": "Postura do cachorro olhando para baixo",
+  "downward-dog-knee-tuck": "Cachorro olhando para baixo com recolhimento de joelho",
+  "downward-dog-pedal": "Pedalada na postura do cachorro olhando para baixo",
+  "downward-dog-to-knee-drive": "Cachorro olhando para baixo com avanço de joelho",
+  "downward-dog-to-low-lunge": "Transição do cachorro olhando para baixo ao afundo baixo",
+  "downward-dog-to-plank": "Transição do cachorro olhando para baixo à prancha",
+  "downward-dog-to-upward-dog": "Transição do cachorro olhando para baixo ao cachorro olhando para cima",
+  "dragon-flag": "Dragon flag (bandeira do dragão)",
+  "dumbbell-bench-pull": "Remada deitado no banco com halteres",
+  "dumbbell-clean-and-press": "Clean and press com halteres",
+  "dumbbell-curl-and-press": "Rosca e desenvolvimento com halteres",
+  "dumbbell-deadlift": "Levantamento terra com halteres",
+  "dumbbell-face-pull": "Face pull com halteres",
+  "dumbbell-farmers-walk": "Caminhada do fazendeiro com halteres",
+  "dumbbell-floor-press": "Supino no chão com halteres",
+  "dumbbell-front-raise": "Elevação frontal com halteres",
+  "dumbbell-front-squat": "Agachamento frontal com halteres",
+  "dumbbell-pistol-squat": "Agachamento pistola com halter",
+  "dumbbell-push-press": "Push press com halteres",
+  "dumbbell-reverse-fly": "Crucifixo inverso com halteres",
+  "dumbbell-romanian-deadlift": "Levantamento terra romeno com halteres",
+  "dumbbell-shoulder-press": "Desenvolvimento de ombros com halteres",
+  "dumbbell-snatch": "Arranco com halter (snatch)",
+  "dumbbell-split-squat": "Agachamento em base dividida com halteres",
+  "dumbbell-tricep-extension": "Extensão de tríceps com halter",
+  "dumbbell-upright-row": "Remada alta com halteres",
+  "dumbbell-windmill": "Windmill com halter",
+  "dumbbell-wrist-curl": "Flexão de punho com halter",
+  "eagle-pose": "Postura da águia",
+  "easy-pose": "Postura fácil (sukhasana)",
+  "elliptical-trainer": "Elíptico",
+  "extended-side-angle": "Postura do ângulo lateral estendido",
+  "ez-bar-bench-press": "Supino com barra W",
+  "ez-bar-front-raise": "Elevação frontal com barra W",
+  "ez-bar-lying-tricep-extension": "Tríceps testa com barra W",
+  "ez-bar-overhead-extension": "Tríceps acima da cabeça com barra W",
+  "ez-bar-pullover": "Pullover com barra W",
+  "ez-bar-reverse-curl": "Rosca inversa com barra W",
+  "ez-bar-reverse-grip-row": "Remada com barra W e pegada supinada",
+  "ez-bar-romanian-deadlift": "Levantamento terra romeno com barra W",
+  "ez-bar-shrug": "Encolhimento com barra W",
+  "ez-bar-spider-curl": "Rosca spider com barra W",
+  "ez-bar-upright-row": "Remada alta com barra W",
+  "ez-bar-wrist-curl": "Flexão de punho com barra W",
+  "fish-pose": "Postura do peixe",
+  "flexed-arm-hang": "Suspensão isométrica com braços flexionados",
+  "floor-ez-bar-press": "Supino no chão com barra W",
+  "floor-kettlebell-pullover": "Pullover no chão com kettlebell",
+  "flutter-kicks": "Abdominal com chutes alternados",
+  "frog-stretch": "Alongamento do sapo",
+  "front-lever": "Front lever (alavanca frontal)",
+  "garland-pose": "Postura da guirlanda",
+  "glute-bridge-hold": "Ponte de glúteos isométrica",
+  "glute-kickback": "Extensão de quadril (glute kickback)",
+  "glute-kickback-hold": "Extensão de quadril isométrica",
+  "hack-squat-calf-raise": "Elevação de panturrilhas na máquina hack",
+  "half-kneeling-hip-flexor-rock": "Mobilização de flexores do quadril em meio-ajoelhado",
+  "half-moon-pose": "Postura da meia-lua",
+  "handstand-hold": "Parada de mãos isométrica",
+  "handstand-push-ups": "Flexão de braços em parada de mãos",
+  "hang-clean": "Hang clean",
+  "hang-power-clean": "Hang power clean",
+  "hang-snatch": "Hang snatch (arranco a partir da suspensão)",
+  "hanging-l-sit": "Sustentação em L na barra",
+  "hanging-pike": "Elevação em pike na barra",
+  "hanging-tuck-hold": "Suspensão isométrica com joelhos recolhidos",
+  "happy-baby": "Postura do bebê feliz",
+  "head-to-knee-pose": "Postura da cabeça ao joelho",
+  "heel-elevated-squat": "Agachamento com calcanhares elevados",
+  "heel-flicks": "Corrida com calcanhares nos glúteos",
+  "heel-to-toe-walk": "Marcha em tandem (calcanhar à ponta do pé)",
+  "heel-touches": "Abdominal com toques nos calcanhares",
+  "hero-pose": "Postura do herói",
+  "hex-bar-deadlift": "Levantamento terra com barra hexagonal",
+  "high-foot-leg-press": "Leg press com pés altos",
+  "high-knees": "Corrida com joelhos altos",
+  "high-plank": "Prancha alta",
+  "hip-abduction": "Abdução de quadril na máquina",
+  "hip-adduction": "Adução de quadril",
+  "human-flag": "Bandeira humana (human flag)",
+  "hyperextension-hold-bench": "Extensão lombar isométrica no banco",
+  "inchworm": "Caminhada da lagarta (inchworm)",
+  "incline-bench-ez-bar-press": "Supino inclinado com barra W",
+  "incline-bench-press": "Supino inclinado com barra",
+  "incline-dumbbell-fly": "Crucifixo inclinado com halteres",
+  "incline-hammer-curl": "Rosca martelo no banco inclinado",
+  "incline-plank-hold": "Prancha inclinada isométrica",
+  "incline-treadmill-walk": "Caminhada na esteira inclinada",
+  "isometric-neck-side": "Flexão lateral cervical isométrica",
+  "isometric-split-squat": "Agachamento em base dividida isométrico",
+  "jackknife-sit-up": "Abdominal canivete",
+  "jefferson-curl": "Jefferson curl",
+  "jump-rope": "Pular corda",
+  "jump-squat": "Agachamento com salto",
+  "jumping-jacks": "Polichinelos",
+  "kb-step-up-to-balance": "Subida no banco com kettlebells e equilíbrio",
+  "kettlebell-bottoms-up-hold": "Sustentação com kettlebell invertido (bottoms-up)",
+  "kettlebell-bulgarian-split-squat": "Agachamento búlgaro com kettlebell",
+  "kettlebell-close-grip-floor-press": "Supino no chão com kettlebell e pegada fechada",
+  "kettlebell-concentration-curl": "Rosca concentrada com kettlebell",
+  "kettlebell-curl": "Rosca de bíceps com kettlebell",
+  "kettlebell-curl-iso-hold": "Rosca isométrica com kettlebell",
+  "kettlebell-deadlift": "Levantamento terra com kettlebell",
+  "kettlebell-farmers-walk": "Caminhada do fazendeiro com kettlebell",
+  "kettlebell-floor-press": "Supino no chão com kettlebell",
+  "kettlebell-goblet-lunge": "Afundo goblet com kettlebell",
+  "kettlebell-halo": "Halo com kettlebell",
+  "kettlebell-hammer-curl": "Rosca martelo com kettlebell",
+  "kettlebell-hip-thrust": "Elevação pélvica com kettlebell",
+  "kettlebell-kickstand-deadlift": "Levantamento terra com kettlebell e apoio escalonado",
+  "kettlebell-lunge-press": "Afundo com desenvolvimento e kettlebell",
+  "kettlebell-offset-reverse-lunge-and-press": "Afundo reverso e desenvolvimento com kettlebell em carga assimétrica",
+  "kettlebell-overhead-carry": "Caminhada com kettlebell acima da cabeça",
+  "kettlebell-overhead-hold": "Sustentação com kettlebell acima da cabeça",
+  "kettlebell-overhead-tricep-extension": "Tríceps acima da cabeça com kettlebell",
+  "kettlebell-pistol-squat": "Agachamento pistola com kettlebell",
+  "kettlebell-pullover": "Pullover com kettlebell",
+  "kettlebell-rack-hold": "Sustentação com kettlebell em posição rack",
+  "kettlebell-reverse-lunge": "Afundo reverso com kettlebell",
+  "kettlebell-reverse-wrist-curl": "Extensão de punho com kettlebell",
+  "kettlebell-rotational-lunge": "Afundo com rotação e kettlebell",
+  "kettlebell-russian-twist": "Rotação russa com kettlebell",
+  "kettlebell-shrug": "Encolhimento com kettlebell",
+  "kettlebell-single-leg-deadlift": "Levantamento terra unilateral com kettlebell",
+  "kettlebell-skull-crusher": "Tríceps testa com kettlebell",
+  "kettlebell-squat": "Agachamento com kettlebell",
+  "kettlebell-sumo-deadlift": "Levantamento terra sumô com kettlebell",
+  "kettlebell-sumo-high-pull": "Puxada alta sumô com kettlebell",
+  "kettlebell-svend-press": "Press Svend com kettlebell",
+  "kettlebell-swing": "Swing com kettlebell",
+  "kettlebell-swing-clean": "Swing clean com kettlebell",
+  "kettlebell-tibialis-raise": "Elevação de tibial anterior com kettlebell",
+  "kettlebell-turkish-get-ups": "Levantamento turco com kettlebell",
+  "kettlebell-windmills": "Windmill com kettlebell",
+  "kettlebell-wrist-curl": "Flexão de punho com kettlebell",
+  "knee-push-ups": "Flexão de braços com joelhos apoiados",
+  "knee-to-chest-stretch": "Alongamento com joelho ao peito",
+  "kneeling-cable-row": "Remada ajoelhada na polia",
+  "kneeling-hip-flexor-stretch": "Alongamento de flexores do quadril ajoelhado",
+  "kneeling-wrist-stretch": "Alongamento de punhos ajoelhado",
+  "l-sit": "Sustentação em L (L-sit)",
+  "landmine-press": "Desenvolvimento landmine",
+  "landmine-single-arm-overhead-hold": "Sustentação unilateral acima da cabeça em landmine",
+  "lateral-leg-swing": "Balanço lateral de perna",
+  "lean-back-90-90-hold": "Alongamento 90/90 inclinado para trás",
+  "leg-press": "Leg press",
+  "leg-swing-front-to-back": "Balanço de perna para frente e para trás",
+  "legs-up-the-wall": "Postura das pernas na parede",
+  "lizard-stretch": "Alongamento do lagarto",
+  "locust-pose": "Postura do gafanhoto",
+  "low-lunge": "Afundo baixo",
+  "low-lunge-to-half-split": "Transição do afundo baixo ao meio espacate",
+  "lunge": "Afundo",
+  "lying-quad-stretch": "Alongamento de quadríceps deitado",
+  "lying-tricep-extension": "Tríceps testa (extensão de tríceps deitado)",
+  "machine-back-extension": "Extensão lombar na máquina",
+  "machine-bicep-curl": "Rosca de bíceps na máquina",
+  "machine-calf-raise": "Elevação de panturrilhas em pé na máquina",
+  "machine-chest-fly": "Crucifixo na máquina",
+  "machine-reverse-fly": "Crucifixo inverso na máquina",
+  "machine-seated-crunch": "Abdominal sentado na máquina",
+  "medicine-ball-side-throw": "Arremesso lateral de bola medicinal",
+  "medicine-ball-slam": "Arremesso de bola medicinal ao chão",
+  "mountain-climbers": "Escalador (mountain climber)",
+  "mountain-pose": "Postura da montanha",
+  "muscle-snatch": "Muscle snatch (arranco sem entrada sob a barra)",
+  "muscle-ups": "Muscle-up na barra",
+  "neck-side-stretch": "Alongamento lateral do pescoço",
+  "negative-pull-ups": "Barra fixa negativa",
+  "neutral-grip-pull-ups": "Barra fixa com pegada neutra",
+  "nordic-hamstring-curl": "Flexão nórdica de joelhos",
+  "ohp": "Desenvolvimento em pé com barra",
+  "one-arm-dumbbell-preacher-curl": "Rosca Scott unilateral com halter",
+  "one-arm-dumbbell-push-press": "Push press unilateral com halter",
+  "one-arm-dumbbell-shoulder-press": "Desenvolvimento unilateral com halter",
+  "one-arm-dumbbell-swing": "Swing unilateral com halter",
+  "one-arm-kettlebell-bicep-curl": "Rosca de bíceps unilateral com kettlebell",
+  "one-arm-kettlebell-bottoms-up-press": "Desenvolvimento unilateral com kettlebell invertido",
+  "one-arm-kettlebell-floor-glute-bridge-press": "Supino unilateral no chão com kettlebell em ponte de glúteos",
+  "one-arm-kettlebell-floor-press": "Supino unilateral no chão com kettlebell",
+  "one-arm-kettlebell-front-squat": "Agachamento frontal com kettlebell em um braço",
+  "one-arm-kettlebell-push-press": "Push press unilateral com kettlebell",
+  "one-arm-kettlebell-row": "Remada unilateral com kettlebell",
+  "one-arm-kettlebell-shoulder-press": "Desenvolvimento unilateral com kettlebell",
+  "one-arm-kettlebell-swing": "Swing unilateral com kettlebell",
+  "one-arm-kettlebell-tricep-kickback": "Tríceps coice unilateral com kettlebell",
+  "one-arm-landmine-press": "Desenvolvimento unilateral no landmine",
+  "one-arm-lat-pulldown": "Puxada alta unilateral na polia",
+  "one-arm-seated-cable-row": "Remada sentada unilateral na polia",
+  "one-arm-single-leg-dumbbell-romanian-deadlift": "Terra romeno em uma perna com halter em uma mão",
+  "one-arm-single-leg-kettlebell-romanian-deadlift": "Terra romeno em uma perna com kettlebell em uma mão",
+  "overhead-squat": "Agachamento com barra acima da cabeça",
+  "overhead-tricep-extension": "Extensão de tríceps acima da cabeça",
+  "overhead-triceps-stretch": "Alongamento de tríceps acima da cabeça",
+  "pause-deadlift": "Levantamento terra com pausa",
+  "pause-pull-up": "Barra fixa com pausa",
+  "paused-bench-press": "Supino reto com pausa",
+  "paused-incline-bench-press": "Supino inclinado com pausa",
+  "paused-ohp": "Desenvolvimento em pé com pausa",
+  "pigeon-stretch": "Alongamento do pombo",
+  "pike-push-ups": "Flexão de braços em V invertido",
+  "pilates-kneeling-side-kick": "Chute lateral ajoelhado no Pilates",
+  "pilates-leg-pull-back": "Elevação de perna em prancha invertida no Pilates",
+  "pilates-leg-pull-front": "Elevação de perna em prancha frontal no Pilates",
+  "pilates-roll-down": "Descida articulada da coluna no Pilates (roll down)",
+  "pilates-roll-over": "Rolamento com pernas acima da cabeça no Pilates (roll over)",
+  "pilates-saw": "Serrote no Pilates",
+  "pilates-side-bend": "Flexão lateral no Pilates (side bend)",
+  "pilates-spine-stretch-forward": "Alongamento da coluna à frente no Pilates",
+  "pilates-spine-twist": "Rotação da coluna no Pilates",
+  "planche": "Planche (prancha calistênica suspensa)",
+  "planche-lean-floor": "Inclinação para planche no chão",
+  "plank-knee-tuck": "Joelho ao peito em prancha",
+  "plate-loaded-donkey-calf-raise": "Elevação de panturrilhas tipo burrinho na máquina com anilhas",
+  "plate-loaded-glute-drive": "Elevação pélvica na máquina com anilhas",
+  "plate-loaded-lateral-raise": "Elevação lateral na máquina com anilhas",
+  "plate-loaded-seated-dip-machine": "Mergulho sentado na máquina com anilhas",
+  "plate-loaded-shrug": "Encolhimento de ombros na máquina com anilhas",
+  "plate-pinch": "Pinça isométrica com anilhas",
+  "plate-pullover": "Pullover com anilha",
+  "plow-pose": "Postura do arado",
+  "plyo-lunge": "Afundo pliométrico alternado",
+  "plyo-push-up": "Flexão de braços pliométrica",
+  "preacher-curl": "Rosca Scott",
+  "preacher-hammer-curl": "Rosca Scott com pegada martelo",
+  "pseudo-planche-push-ups": "Flexão de braços em pseudo-planche",
+  "puppy-pose": "Postura do filhote",
+  "push-jerk": "Push jerk (recepção em semiflexão)",
+  "pyramid-pose": "Postura da pirâmide",
+  "rack-pull": "Levantamento terra parcial no rack",
+  "rear-delt-fly": "Crucifixo inverso inclinado com halteres",
+  "reclined-butterfly": "Postura da borboleta deitada",
+  "reverse-crunches": "Abdominal reverso",
+  "reverse-curl": "Rosca inversa",
+  "reverse-grip-bent-over-row": "Remada curvada com pegada supinada",
+  "reverse-grip-lat-pulldown": "Puxada alta com pegada supinada",
+  "reverse-lunge": "Afundo reverso",
+  "reverse-nordic-curl": "Flexão nórdica inversa",
+  "reverse-plank": "Prancha invertida",
+  "reverse-plank-dips": "Mergulho de tríceps em prancha invertida",
+  "reverse-tabletop-hip-pulses": "Pulsos de quadril em mesa invertida",
+  "reverse-tabletop-hold": "Mesa invertida isométrica",
+  "revolved-chair-pose": "Postura da cadeira com torção",
+  "revolved-crescent-lunge": "Afundo alto com torção",
+  "ring-dead-hang": "Suspensão passiva nas argolas",
+  "ring-dips": "Mergulho nas argolas",
+  "ring-face-pull": "Face pull nas argolas",
+  "ring-l-sit": "Isometria em L nas argolas",
+  "ring-muscle-up": "Muscle-up nas argolas",
+  "ring-plank": "Prancha nas argolas",
+  "ring-push-up": "Flexão de braços nas argolas",
+  "ring-row": "Remada inclinada nas argolas",
+  "ring-support-hold": "Sustentação em apoio nas argolas",
+  "rings-inverted-row": "Remada invertida nas argolas",
+  "rope-climb": "Subida na corda",
+  "rowing-machine": "Remo ergométrico",
+  "running": "Corrida",
+  "sandbag-carry": "Caminhada com saco de areia",
+  "savasana": "Savasana (postura de relaxamento)",
+  "scapular-pull-ups": "Retração e depressão escapular na barra fixa",
+  "scissor-kicks": "Tesoura de pernas",
+  "seated-barbell-overhead-press": "Desenvolvimento sentado com barra",
+  "seated-db-press": "Desenvolvimento sentado com halteres",
+  "seated-dip-machine": "Mergulho sentado na máquina",
+  "seated-dumbbell-curl": "Rosca sentada com halteres",
+  "seated-dumbbell-lateral-raise": "Elevação lateral sentada com halteres",
+  "seated-dumbbell-tricep-extension": "Tríceps francês sentado com halter",
+  "seated-forward-fold": "Flexão à frente sentado",
+  "seated-smith-machine-shoulder-press": "Desenvolvimento sentado no Smith",
+  "seated-spinal-twist": "Rotação da coluna sentado",
+  "seated-straddle-stretch": "Alongamento sentado com pernas abertas",
+  "shrimp-squat": "Agachamento unilateral shrimp",
+  "side-lunge": "Afundo lateral",
+  "side-lying-hip-abduction-hold": "Abdução isométrica de quadril deitado de lado",
+  "side-lying-hip-adduction": "Adução de quadril deitado de lado",
+  "side-lying-hip-adduction-hold": "Adução isométrica de quadril deitado de lado",
+  "side-lying-lateral-raise": "Elevação lateral deitado de lado",
+  "side-plank-leg-lift": "Prancha lateral com elevação de perna",
+  "side-plank-leg-lift-hold": "Prancha lateral isométrica com perna elevada",
+  "single-arm-chest-supported-dumbbell-row": "Remada unilateral com halter e peito apoiado",
+  "single-arm-db-row": "Remada unilateral com halter",
+  "single-arm-dumbbell-bench-press": "Supino reto unilateral com halter",
+  "single-arm-dumbbell-overhead-tricep-extension": "Tríceps francês unilateral com halter",
+  "single-arm-hammer-curl": "Rosca martelo unilateral",
+  "single-arm-machine-shoulder-press": "Desenvolvimento unilateral na máquina",
+  "single-arm-plank": "Prancha com apoio em um braço",
+  "single-arm-plate-loaded-lateral-raise": "Elevação lateral unilateral na máquina com anilhas",
+  "single-arm-tricep-pushdown": "Tríceps unilateral na polia alta",
+  "single-db-svend-press": "Press Svend com um halter",
+  "single-leg-box-squat": "Agachamento unilateral até o caixote",
+  "single-leg-glute-bridge-hold": "Ponte de glúteos unilateral isométrica",
+  "single-leg-hip-thrust-hold": "Elevação pélvica unilateral isométrica com apoio no banco",
+  "single-leg-lying-leg-curl": "Flexora deitada unilateral",
+  "single-leg-rdl-hold": "Terra romeno unilateral isométrico",
+  "single-leg-romanian-deadlift": "Levantamento terra romeno unilateral",
+  "sit-ups": "Abdominal completo (sit-up)",
+  "six-inch-hold": "Sustentação de pernas estendidas a 15 cm do chão",
+  "ski-erg": "Esqui ergométrico (SkiErg)",
+  "skull-crusher": "Tríceps testa",
+  "sled-push": "Empurrada de trenó",
+  "sled-row": "Remada com trenó",
+  "smith-machine-bench-press": "Supino reto no Smith",
+  "smith-machine-bent-over-row": "Remada curvada no Smith",
+  "smith-machine-bulgarian-split": "Agachamento búlgaro no Smith",
+  "smith-machine-calf-raise": "Elevação de panturrilhas no Smith",
+  "smith-machine-decline-bench-press": "Supino declinado no Smith",
+  "smith-machine-front-squat": "Agachamento frontal no Smith",
+  "smith-machine-good-morning": "Bom dia no Smith",
+  "smith-machine-hip-thrust": "Elevação pélvica no Smith",
+  "smith-machine-incline-bench-press": "Supino inclinado no Smith",
+  "smith-machine-rdl": "Levantamento terra romeno no Smith",
+  "smith-machine-reverse-grip-bent-over-row": "Remada curvada supinada no Smith",
+  "smith-machine-reverse-lunge": "Afundo reverso no Smith",
+  "smith-machine-shoulder-press": "Desenvolvimento de ombros no Smith",
+  "smith-machine-shrug": "Encolhimento de ombros no Smith",
+  "smith-machine-split-squat": "Afundo estático no Smith",
+  "smith-machine-squat": "Agachamento no Smith",
+  "smith-machine-upright-row": "Remada alta no Smith",
+  "snatch": "Snatch (arranco)",
+  "sphinx-pose": "Postura da esfinge",
+  "spiderman-push-up": "Flexão de braços Homem-Aranha",
+  "split-jerk": "Split jerk (recepção em passada)",
+  "split-squat": "Afundo estático",
+  "spoto-press": "Supino Spoto (pausa acima do peito)",
+  "squat": "Agachamento com barra nas costas",
+  "squat-hold": "Agachamento isométrico",
+  "squat-pulse": "Agachamento com pulsos",
+  "stability-ball-hip-bridge": "Ponte de quadril com bola suíça",
+  "stability-ball-knee-tuck": "Recolhimento dos joelhos com bola suíça",
+  "stability-ball-push-up": "Flexão de braços com pés na bola suíça",
+  "stability-ball-push-up-hands-on-ball": "Flexão de braços com mãos na bola suíça",
+  "stability-ball-wall-squat": "Agachamento na parede com bola suíça",
+  "stair-climber": "Simulador de escada",
+  "standing-adductor-stretch": "Alongamento de adutores em pé",
+  "standing-calf-stretch": "Alongamento de panturrilha em pé",
+  "standing-forward-fold": "Flexão do tronco à frente em pé",
+  "standing-forward-fold-to-half-lift": "Flexão à frente em pé com meia elevação",
+  "standing-quad-stretch": "Alongamento de quadríceps em pé",
+  "standing-side-bend": "Flexão lateral do tronco em pé",
+  "standing-side-bend-flow": "Flexão lateral alternada do tronco em pé",
+  "standing-split": "Espacate em pé",
+  "stationary-bike": "Bicicleta ergométrica",
+  "step-up-to-balance": "Subida no step com equilíbrio em uma perna",
+  "step-ups": "Subida no banco ou step",
+  "straight-bar-cable-front-raise": "Elevação frontal na polia com barra reta",
+  "straight-bar-dips": "Mergulho na barra reta",
+  "strict-curl": "Rosca estrita com halteres",
+  "suitcase-carry": "Caminhada com carga unilateral",
+  "sumo-squat": "Agachamento sumô",
+  "superman": "Superman (elevação simultânea de braços e pernas deitado)",
+  "supine-spinal-twist": "Rotação da coluna deitado",
+  "supine-windshield-wipers": "Limpador de para-brisa deitado",
+  "supported-shoulderstand": "Postura da vela com apoio",
+  "supported-single-leg-stand": "Equilíbrio em uma perna com apoio",
+  "svend-press": "Press Svend com anilhas",
+  "tandem-stance": "Equilíbrio com um pé à frente do outro",
+  "thoracic-bridge": "Ponte torácica",
+  "thread-the-needle": "Alongamento fio na agulha",
+  "thread-the-needle-flow": "Alongamento fio na agulha dinâmico",
+  "three-legged-dog": "Cachorro olhando para baixo com uma perna elevada",
+  "thruster": "Thruster (agachamento frontal com desenvolvimento)",
+  "toes-to-bar": "Pés na barra (toes-to-bar)",
+  "torso-twists": "Rotações do tronco",
+  "treadmill-running": "Corrida na esteira",
+  "tree-pose": "Postura da árvore",
+  "triangle-pose": "Postura do triângulo",
+  "tricep-kickback": "Tríceps coice com halter",
+  "tricep-pushdown": "Extensão de tríceps na polia alta",
+  "triceps-dip-hold-bars": "Mergulho isométrico nas paralelas",
+  "triceps-dip-hold-bench": "Mergulho isométrico no banco",
+  "trx-bicep-curl": "Rosca de bíceps no TRX",
+  "trx-chest-press": "Press de peito no TRX",
+  "trx-face-pull": "Face pull no TRX",
+  "trx-hamstring-curl": "Flexão de joelhos no TRX",
+  "trx-lunge": "Afundo no TRX",
+  "trx-pistol-squat": "Agachamento pistol no TRX",
+  "trx-plank": "Prancha no TRX",
+  "trx-row": "Remada no TRX",
+  "trx-side-plank": "Prancha lateral no TRX",
+  "trx-squat": "Agachamento no TRX",
+  "trx-tricep-extension": "Extensão de tríceps no TRX",
+  "trx-y-fly": "Elevação em Y no TRX",
+  "upward-dog": "Cachorro olhando para cima",
+  "v-bar-lat-pulldown": "Puxada alta com pegador em V",
+  "v-bar-tricep-pushdown": "Extensão de tríceps na polia com barra em V",
+  "v-sit": "Sustentação sentada em V",
+  "v-ups": "Abdominal em V",
+  "walking": "Caminhada",
+  "wall-ball": "Agachamento com arremesso de bola na parede (wall ball)",
+  "wall-hamstring-stretch": "Alongamento de posteriores da coxa na parede",
+  "wall-push-ups": "Flexão de braços na parede",
+  "warrior-one": "Postura do guerreiro I",
+  "warrior-three": "Postura do guerreiro III",
+  "warrior-two": "Postura do guerreiro II",
+  "weighted-dips": "Mergulho nas paralelas com carga",
+  "weighted-pull-up": "Barra fixa com carga",
+  "weighted-wall-crunch": "Abdominal com carga e pernas elevadas (wall crunch)",
+  "wide-grip-bench-press": "Supino reto com pegada aberta",
+  "wide-grip-pull-ups": "Barra fixa com pegada aberta",
+  "wide-grip-push-ups": "Flexão de braços com mãos afastadas",
+  "wide-grip-seated-cable-row": "Remada sentada na polia com pegada aberta",
+  "wide-legged-forward-fold": "Flexão do tronco à frente com pernas abertas",
+  "wide-stance-leg-press": "Leg press com pés afastados",
+  "worlds-greatest-stretch": "Alongamento em afundo com rotação torácica",
+  "wrist-roller": "Flexão e extensão de punhos com rolo"
+};
+function repLocalizedName(m){return Object.hasOwn(repPortuguese,m.sourceId)?repPortuguese[m.sourceId]:m.name}
 function repSuggestedName(name){const dict=[[/\b90\/90 hold\b/gi,'sustentação 90/90'],[/\b90\/90 switch\b/gi,'transição 90/90'],[/\bair bike\b/gi,'bicicleta ergométrica com resistência a ar'],[/\bpush[- ]?up\b/gi,'flexão de braços'],[/\bpull[- ]?up\b/gi,'barra fixa'],[/\blat pull[- ]?down\b/gi,'puxada alta'],[/\bhip thrust\b/gi,'elevação pélvica'],[/\bleg extension\b/gi,'extensão de joelho'],[/\bleg curl\b/gi,'flexão de joelho'],[/\bcalf raise\b/gi,'elevação de panturrilha'],[/\bhammer curl\b/gi,'rosca martelo'],[/\bbiceps curl\b/gi,'rosca bíceps'],[/\btriceps extension\b/gi,'extensão de tríceps'],[/\bshoulder press\b/gi,'desenvolvimento de ombros'],[/\bplank\b/gi,'prancha'],[/\blunge\b/gi,'afundo'],[/\bcrunch\b/gi,'abdominal'],[/\brow\b/gi,'remada'],[/\bdumbbell\b/gi,'halter'],[/\bbarbell\b/gi,'barra'],[/\bcable\b/gi,'polia'],[/\bmachine\b/gi,'máquina'],[/\bseated\b/gi,'sentado'],[/\bstanding\b/gi,'em pé'],[/\bincline\b/gi,'inclinado'],[/\bdecline\b/gi,'declinado'],[/\bbench press\b/gi,'supino'],[/\bsquat\b/gi,'agachamento'],[/\bdeadlift\b/gi,'levantamento terra'],[/\blateral raise\b/gi,'elevação lateral'],[/\bpreacher curl\b/gi,'rosca Scott'],[/\bleg press\b/gi,'leg press']];let s=name;for(const [a,b] of dict)s=s.replace(a,b);return s}
 function repCatalogAudit(data){const rows=repReverse(data,true),original=MASTER_EXERCISES.filter(m=>!m.sourceId),tokens=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().match(/[a-z0-9]+/g)||[],similar=(a,b)=>{const x=new Set(tokens(a)),y=new Set(tokens(b)),n=[...x].filter(v=>y.has(v)).length;return n/(new Set([...x,...y]).size||1)};const report=rows.map(r=>{const alias=repPortuguese[r.sourceId]||repSuggestedName(r.name),suggestions=original.map(m=>({id:m.id,name:m.name,score:Math.max(...[m.name,...m.aliases].map(n=>similar(r.name,n)),similar(alias,m.name))})).filter(m=>m.score>=.6).sort((a,b)=>b.score-a.score).slice(0,3);return {sourceId:r.sourceId,originalName:r.name,searchAlias:alias,group:r.group,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,equipment:r.equipment,installed:MASTER_EXERCISES.some(m=>m.sourceId===r.sourceId),translationStatus:repPortuguese[r.sourceId]?'localized':alias===r.name?'pending':'partial',groupStatus:'unverified',possibleDuplicates:suggestions,figures:r.phases.length}});return {type:'silva-catalog-audit-v1',total:report.length,localized:report.filter(r=>r.translationStatus==='localized').length,unchanged:report.filter(r=>r.translationStatus==='pending').length,partial:report.filter(r=>r.translationStatus==='partial').length,unknownGroup:report.filter(r=>r.group==='Outros').length,possibleDuplicates:report.filter(r=>r.possibleDuplicates.length).length,rows:report}}
 async function repAuditExport(){const r=await fetch(REPDB_ORIGIN+'exercises.json',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('Fonte oficial indisponível');const report=repCatalogAudit(await r.json());download('silva-auditoria-catalogo.json',JSON.stringify(report,null,2));notify('Auditoria: '+report.total+' candidatos; '+report.possibleDuplicates+' possíveis duplicidades. Nenhum exercício alterado.')}
 
 function repStableId(sourceId){let h=2166136261;for(const c of sourceId){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'EX-'+String(2000+((h>>>0)%8000)).padStart(4,'0')}
-async function repBulkAdd(all=false){const rows=(view.repReverseRows||[]).filter(r=>all||document.querySelector('[data-rep-new="'+CSS.escape(r.sourceId)+'"]')?.checked);if(!rows.length)throw Error('Selecione os candidatos revisados');if(!confirm('Instalar '+rows.length+' exercícios na biblioteca universal? Nomes originais serão mantidos como referência; nenhum aparelho será criado.'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[],used=new Set(MASTER_EXERCISES.map(m=>m.id));let count=0,failed=[];for(const r of rows){try{if(list.some(m=>m.sourceId===r.sourceId))continue;let id=repStableId(r.sourceId);while(used.has(id)){const n=Number(id.slice(3));id='EX-'+String(2000+(n-1999)%8000).padStart(4,'0');if(id===repStableId(r.sourceId))throw Error('Capacidade de identificadores esgotada')}const name=r.name,m={id,name,group:r.group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[repSuggestedName(name),name],sourceId:r.sourceId};const items=[];for(const [phase,path] of r.phases){const response=await fetch(REPDB_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Download indisponível');const blob=await response.blob();if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura inválida');const b=await createImageBitmap(blob);try{if(b.width>512||b.height>512)throw Error('Resolução inválida')}finally{b.close()}items.push({id,phase,blob})}await visualPackApply(items);await cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}));list.push(m);MASTER_EXERCISES.push(m);used.add(id);count++;notify('Instalando: '+count+' de '+rows.length)}catch(e){failed.push(r.name)}}view.repReverseRows=view.repReverseRows.filter(r=>!list.some(m=>m.sourceId===r.sourceId));render();notify(count+' exercícios incorporados. '+failed.length+' pendentes'+(failed.length?': '+failed.slice(0,5).join(', '):''),failed.length>0);return {count,failed}}
+async function repBulkAdd(all=false){const rows=(view.repReverseRows||[]).filter(r=>all||document.querySelector('[data-rep-new="'+CSS.escape(r.sourceId)+'"]')?.checked);if(!rows.length)throw Error('Selecione os candidatos revisados');if(!confirm('Instalar '+rows.length+' exercícios na biblioteca universal? Nomes originais serão mantidos como referência; nenhum aparelho será criado.'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[],used=new Set(MASTER_EXERCISES.map(m=>m.id));let count=0,failed=[];for(const r of rows){try{if(list.some(m=>m.sourceId===r.sourceId))continue;let id=repStableId(r.sourceId);while(used.has(id)){const n=Number(id.slice(3));id='EX-'+String(2000+(n-1999)%8000).padStart(4,'0');if(id===repStableId(r.sourceId))throw Error('Capacidade de identificadores esgotada')}const name=r.name,m={id,name,group:r.group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[repSuggestedName(name),name],sourceId:r.sourceId};const items=[];for(const [phase,path] of r.phases)items.push({id,phase,blob:await repDownloadFigure(path,r.name),origin:'repdb'});await visualPackApply(items,{commit:()=>cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}))});list.push(m);MASTER_EXERCISES.push(m);used.add(id);count++;notify('Instalando: '+count+' de '+rows.length)}catch(e){failed.push(r.name)}}view.repReverseRows=view.repReverseRows.filter(r=>!list.some(m=>m.sourceId===r.sourceId));render();notify(count+' exercícios incorporados. '+failed.length+' pendentes'+(failed.length?': '+failed.slice(0,5).join(', '):''),failed.length>0);return {count,failed}}
 
-function repReversePanel(){const rows=view.repReverseRows||[],query=repNorm(view.repReverseQuery||''),shown=rows.filter(r=>!query||repNorm(r.name+' '+r.group+' '+r.equipment).includes(query)).slice(0,30);return '<details class="card" '+(view.repReverseRows?'open':'')+'><summary>Expandir biblioteca universal · RepDB</summary><p class="muted">Candidatos ilustrados adicionais. Confira variantes, tradução e grupo antes de incorporar.</p>'+(view.repReverseRows?'<p>'+rows.length+' candidatos · até 30 por pesquisa</p>'+field('Pesquisar novos exercícios','repReverseQuery',view.repReverseQuery||'')+btn('Filtrar','repReverseFilter','full')+shown.map(r=>'<div class="card"><label><input type="checkbox" data-rep-new="'+esc(r.sourceId)+'"> '+esc(r.name)+'</label><small>'+esc(repLocalizedName(r)+' · '+r.group+' · '+r.equipment)+'</small>'+btn('Revisar e incorporar','repReverseAdd','full',r.sourceId)+'</div>').join('')+btn('Instalar selecionados em lote','repBulkAdd','primary full')+btn('Instalar todos os candidatos (nomes originais)','repBulkAll','full'):'<small>Use Buscar figuras oficiais para carregar candidatos.</small>')+'</details>'}
-async function repReverseAdd(id){const r=(view.repReverseRows||[]).find(x=>x.sourceId===id);if(!r)throw Error('Exercício indisponível');const name=prompt('Nome em português (confira a variante):',r.name)?.trim();if(!name||name.length>120)return;const group=prompt('Grupo muscular: '+C.groups.join(', '),r.group);if(!C.groups.includes(group))throw Error('Grupo inválido');if(MASTER_EXERCISES.some(m=>normalizeExercise(m.name)===normalizeExercise(name)&&m.group===group))throw Error('Possível duplicidade');if(!confirm('Incorporar '+name+' à biblioteca universal, sem cadastrar aparelho?'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[];if(list.some(m=>m.sourceId===id||normalizeExercise(m.name)===normalizeExercise(name)))throw Error('Exercício já incorporado');const next=Math.max(1000,...MASTER_EXERCISES.map(m=>Number(m.id.slice(3))||0))+1,m={id:'EX-'+String(next).padStart(4,'0'),name,group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[r.name],sourceId:id};const items=[];for(const [phase,path] of r.phases){const response=await fetch(REPDB_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Figura indisponível');const blob=await response.blob();if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura inválida');const b=await createImageBitmap(blob);try{if(b.width>512||b.height>512)throw Error('Resolução inválida')}finally{b.close()}items.push({id:m.id,phase,blob})}await visualPackApply(items);await cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}));MASTER_EXERCISES.push(m);view.repReverseRows=view.repReverseRows.filter(x=>x.sourceId!==id);render();notify('Exercício e figuras incorporados à biblioteca universal.')}
+function repReversePanel(){const rows=view.repReverseRows||[],query=repNorm(view.repReverseQuery||''),shown=rows.filter(r=>!query||repNorm(r.name+' '+repLocalizedName(r)+' '+r.group+' '+r.equipment).includes(query)).slice(0,30);return '<details class="card" '+(view.repReverseRows?'open':'')+'><summary>Expandir biblioteca universal · RepDB</summary><p class="muted">Candidatos ilustrados adicionais. Confira variantes, tradução e grupo antes de incorporar.</p>'+(view.repReverseRows?'<p>'+rows.length+' candidatos · até 30 por pesquisa</p>'+field('Pesquisar novos exercícios','repReverseQuery',view.repReverseQuery||'')+btn('Filtrar','repReverseFilter','full')+shown.map(r=>'<div class="card"><label><input type="checkbox" data-rep-new="'+esc(r.sourceId)+'"> '+esc(r.name)+'</label><small>'+esc(repLocalizedName(r)+' · '+r.group+' · '+r.equipment)+'</small>'+btn('Revisar e incorporar','repReverseAdd','full',r.sourceId)+'</div>').join('')+btn('Instalar selecionados em lote','repBulkAdd','primary full')+btn('Instalar todos os candidatos (nomes originais)','repBulkAll','full'):'<small>Use Buscar figuras oficiais para carregar candidatos.</small>')+'</details>'}
+async function repReverseAdd(id){const r=(view.repReverseRows||[]).find(x=>x.sourceId===id);if(!r)throw Error('Exercício indisponível');const name=prompt('Nome em português (confira a variante):',r.name)?.trim();if(!name||name.length>120)return;const group=prompt('Grupo muscular: '+C.groups.join(', '),r.group);if(!C.groups.includes(group))throw Error('Grupo inválido');if(MASTER_EXERCISES.some(m=>normalizeExercise(m.name)===normalizeExercise(name)&&m.group===group))throw Error('Possível duplicidade');if(!confirm('Incorporar '+name+' à biblioteca universal, sem cadastrar aparelho?'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[];if(list.some(m=>m.sourceId===id||normalizeExercise(m.name)===normalizeExercise(name)))throw Error('Exercício já incorporado');const next=Math.max(1000,...MASTER_EXERCISES.map(m=>Number(m.id.slice(3))||0))+1,m={id:'EX-'+String(next).padStart(4,'0'),name,group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[r.name],sourceId:id};const items=[];for(const [phase,path] of r.phases)items.push({id:m.id,phase,blob:await repDownloadFigure(path,r.name),origin:'repdb'});await visualPackApply(items,{commit:()=>cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}))});MASTER_EXERCISES.push(m);view.repReverseRows=view.repReverseRows.filter(x=>x.sourceId!==id);render();notify('Exercício e figuras incorporados à biblioteca universal.')}
 async function repRestoreMasters(){try{const cache=await caches.open('silva-rep-master-v1'),r=await cache.match(new URL('./rep-master.json',location.href));if(!r)return;for(const m of await r.json())if(/^EX-\d{4}$/.test(m.id)&&!MASTER_EXERCISES.some(x=>x.id===m.id)&&typeof m.name==='string'&&C.groups.includes(m.group)&&Array.isArray(m.aliases))MASTER_EXERCISES.push(m);if(B&&screen==='Biblioteca de exercícios')render()}catch{}}
 
 async function repPreview(){const response=await fetch(REPDB_ORIGIN+'exercises.json',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Fonte oficial indisponível');const data=await response.json();await repRefreshMetadata(data);view.repRows=repCandidates(data);view.repReverseRows=repReverse(data);render()}
-function repPanel(){const rows=view.repRows;return '<details class="card" '+(rows?'open':'')+'><summary>Figuras oficiais RepDB · download em lote</summary><p class="muted">Requer internet somente para obter as figuras. Nenhum histórico de treino será transmitido. Confira o nome e a variante antes de selecionar.</p><a href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a>'+btn('Buscar figuras oficiais','repPreview','full')+btn('Exportar auditoria do catálogo','repAuditExport','full')+(rows?'<p>'+rows.length+' correspondências exatas de nome para revisão. Não constituem validação anatômica.</p>'+rows.map((r,i)=>'<label><input type="checkbox" data-rep-index="'+i+'"> '+esc(r.name)+' ← '+esc(r.source)+' · '+esc(r.equipment)+'</label>').join('')+btn('Instalar figuras selecionadas','repInstall','primary full'):'')+'</details>'}
-async function repInstall(){const rows=[...document.querySelectorAll('[data-rep-index]:checked')].map(e=>view.repRows[Number(e.dataset.repIndex)]).filter(Boolean);if(!rows.length)throw Error('Selecione as correspondências conferidas');if(!confirm('Baixar figuras oficiais para '+rows.length+' exercícios e substituir imagens locais nas mesmas posições?'))return;const items=[];for(const r of rows)for(const [phase,path] of r.phases){const response=await fetch(REPDB_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('Falha no download de '+r.name);const blob=await response.blob();if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura incompatível: '+r.name);const b=await createImageBitmap(blob);try{if(b.width>512||b.height>512)throw Error('Resolução incompatível')}finally{b.close()}items.push({id:r.id,phase,blob})}await visualPackApply(items);view.repRows=null;render();notify(items.length+' figuras oficiais instaladas para uso offline.')}
+function repPanel(){
+  const rows=view.repRows;
+  return '<details class="card" '+(rows?'open':'')+'><summary>Figuras RepDB para exercícios da biblioteca</summary>'+
+    '<p class="muted">Baixe com internet e consulte as figuras offline.</p>'+
+    '<a href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a>'+
+    btn('Buscar figuras RepDB','repPreview','full')+btn('Exportar auditoria do catálogo','repAuditExport','full')+
+    (rows?'<p>'+rows.length+' exercícios com referências disponíveis</p>'+
+      btn('Instalar todas as figuras disponíveis','repInstallAll','primary full')+
+      '<details><summary>Selecionar exercícios e substituir figuras</summary><p class="muted">Já baixou figuras do tríceps coice na polia? Selecione o exercício para aplicar a referência corrigida.</p>'+
+      rows.map((r,i)=>'<label><input type="checkbox" data-rep-index="'+i+'"> '+esc(r.name)+' ← '+esc(r.source)+' · '+esc(r.equipment)+'</label>').join('')+
+      btn('Instalar figuras selecionadas','repInstall','full')+'</details>':'')+'</details>';
+}
+async function repDownloadFigure(path,name){
+  const response=await fetch(REPDB_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error('Falha no download de '+name);
+  const blob=await response.blob();
+  if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura incompatível: '+name);
+  const bitmap=await createImageBitmap(blob);
+  try{
+    if(bitmap.width>512||bitmap.height>512)throw Error('Resolução incompatível: '+name);
+  }finally{bitmap.close()}
+  return blob;
+}
+async function repInstall(all=false){
+  const available=view.repRows||[];
+  const rows=all?available:[...document.querySelectorAll('[data-rep-index]:checked')].map(e=>available[Number(e.dataset.repIndex)]).filter(Boolean);
+  if(!rows.length)throw Error('Selecione as correspondências conferidas');
+  if(!confirm('Baixar figuras RepDB para '+rows.length+' exercícios? '+(all?'Figuras locais existentes serão preservadas.':'Figuras locais nas posições selecionadas serão substituídas.')))return;
+  const cache=await caches.open('silva-user-visual-v1'),pending=[],items=[];
+  let preserved=0;
+  for(const r of rows)for(const [phase,path] of r.phases){
+    const old=all&&await cache.match(visualCacheKey(r.id,phase));
+    if(old){preserved++;continue}
+    pending.push({id:r.id,phase,path,name:r.name});
+  }
+  for(let i=0;i<pending.length;i+=6){
+    notify('Baixando figuras RepDB: '+i+' de '+pending.length);
+    const batch=pending.slice(i,i+6);
+    items.push(...await Promise.all(batch.map(async ({id,phase,path,name})=>({
+      id,phase,blob:await repDownloadFigure(path,name),origin:'repdb'
+    }))));
+  }
+  const installed=await visualPackApply(items,{missingOnly:all});
+  preserved+=items.length-installed;
+  render();
+  notify(installed+' figuras RepDB instaladas para uso offline. '+preserved+' figuras existentes preservadas.');
+  return {installed,preserved};
+}
 
 function visualPackPanel(){return '<details class="card"><summary>Pacote de figuras · instalar ou fazer backup</summary><p class="muted">Importe um pacote JSON de figuras autorizadas, identificado por exercício e posição. Revise a correspondência antes de instalar. Nenhuma imagem será enviada pela internet.</p>'+btn('Exportar figuras locais','visualPackExport','full')+'<label for="visualPackFile">Selecionar pacote JSON</label><input id="visualPackFile" type="file" accept=".json,application/json">'+btn('Revisar pacote','visualPackReview','full')+'<small>Até 2.000 figuras; arquivo de até 100 MB. O pacote inclui o catálogo expandido e é separado do backup de treinos. Apenas uso pessoal; não redistribua figuras de terceiros.</small></details>'}
 const visualCacheKey=(id,phase)=>new URL('./visual-local/'+id+'/'+phase+'.webp',location.href);
-async function visualPackRead(file){if(!file||file.size>100*1024*1024)throw Error('Selecione um pacote de até 100 MB');const x=JSON.parse(await file.text());if(x?.type!=='silva-visual-pack-v1'||!Array.isArray(x.images)||!x.images.length||x.images.length>2000)throw Error('Pacote inválido');const masters=x.masters??[];if(!Array.isArray(masters)||masters.length>1000)throw Error('Catálogo inválido');const masterIds=new Set(),sourceIds=new Set();for(const m of masters){if(!m||!/^EX-\d{4}$/.test(m.id)||typeof m.sourceId!=='string'||!m.sourceId||m.sourceId.length>150||typeof m.name!=='string'||!m.name||m.name.length>120||!C.groups.includes(m.group)||typeof m.equipment!=='string'||m.equipment.length>100||!Array.isArray(m.aliases)||m.aliases.length>10||m.aliases.some(a=>typeof a!=='string'||a.length>150)||masterIds.has(m.id)||sourceIds.has(m.sourceId)||MASTER_EXERCISES.some(e=>e.id===m.id&&(e.sourceId!==m.sourceId||e.name!==m.name)||e.sourceId===m.sourceId&&e.id!==m.id))throw Error('Conflito no catálogo do pacote');masterIds.add(m.id);sourceIds.add(m.sourceId)}const seen=new Set(),out=[];for(const r of x.images){const m=[...MASTER_EXERCISES,...masters].find(e=>e.id===r.id);if(!m||m.name!==r.name||!['start','end'].includes(r.phase)||typeof r.data!=='string'||r.data.length>250000||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(r.data)||seen.has(r.id+':'+r.phase))throw Error('Figura inválida, duplicada ou exercício divergente');seen.add(r.id+':'+r.phase);const blob=await (await fetch(r.data)).blob(),bitmap=await createImageBitmap(blob);try{if(bitmap.width>512||bitmap.height>512)throw Error('Figura maior que 512 pixels');}finally{bitmap.close()}out.push({...r,blob})}out.masters=masters;return out}
-async function visualPackSnapshot(){const cache=await caches.open('silva-user-visual-v1'),images=[];for(const req of await cache.keys()){const m=req.url.match(/\/visual-local\/(EX-\d{4})\/(start|end)\.webp$/),e=m&&MASTER_EXERCISES.find(x=>x.id===m[1]);if(!e)continue;const r=await cache.match(req),blob=await r.blob(),data=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});images.push({id:e.id,name:e.name,phase:m[2],data})}return {type:'silva-visual-pack-v1',masters:MASTER_EXERCISES.filter(m=>m.sourceId),images}}
+async function visualPackRead(file){if(!file||file.size>100*1024*1024)throw Error('Selecione um pacote de até 100 MB');const x=JSON.parse(await file.text());if(x?.type!=='silva-visual-pack-v1'||!Array.isArray(x.images)||!x.images.length||x.images.length>2000)throw Error('Pacote inválido');const masters=x.masters??[];if(!Array.isArray(masters)||masters.length>1000)throw Error('Catálogo inválido');const masterIds=new Set(),sourceIds=new Set();for(const m of masters){if(!m||!/^EX-\d{4}$/.test(m.id)||typeof m.sourceId!=='string'||!m.sourceId||m.sourceId.length>150||typeof m.name!=='string'||!m.name||m.name.length>120||!C.groups.includes(m.group)||typeof m.equipment!=='string'||m.equipment.length>100||!Array.isArray(m.aliases)||m.aliases.length>10||m.aliases.some(a=>typeof a!=='string'||a.length>150)||masterIds.has(m.id)||sourceIds.has(m.sourceId)||MASTER_EXERCISES.some(e=>e.id===m.id&&(e.sourceId!==m.sourceId||e.name!==m.name)||e.sourceId===m.sourceId&&e.id!==m.id))throw Error('Conflito no catálogo do pacote');masterIds.add(m.id);sourceIds.add(m.sourceId)}const seen=new Set(),out=[];for(const r of x.images){const m=[...MASTER_EXERCISES,...masters].find(e=>e.id===r.id);if(!m||m.name!==r.name||!['start','end'].includes(r.phase)||typeof r.data!=='string'||r.data.length>2_000_000||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(r.data)||seen.has(r.id+':'+r.phase))throw Error('Figura inválida, duplicada ou exercício divergente');seen.add(r.id+':'+r.phase);const blob=await (await fetch(r.data)).blob(),bitmap=await createImageBitmap(blob);try{if(bitmap.width>512||bitmap.height>512)throw Error('Figura maior que 512 pixels');}finally{bitmap.close()}out.push({...r,blob,origin:visualOrigin(r.origin)})}out.masters=masters;return out}
+async function visualPackSnapshot(){const cache=await caches.open('silva-user-visual-v1'),images=[];for(const req of await cache.keys()){const m=req.url.match(/\/visual-local\/(EX-\d{4})\/(start|end)\.webp$/),e=m&&MASTER_EXERCISES.find(x=>x.id===m[1]);if(!e)continue;const r=await cache.match(req),blob=await r.blob(),data=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});images.push({id:e.id,name:e.name,phase:m[2],data,origin:visualOrigin(r.headers.get('X-Silva-Figure-Origin'))})}return {type:'silva-visual-pack-v1',masters:MASTER_EXERCISES.filter(m=>m.sourceId),images}}
 async function visualPackExport(){const p=await visualPackSnapshot();download('silva-figuras.json',JSON.stringify(p));notify('Pacote exportado: '+p.images.length+' figuras.')}
 async function visualPackRestore(rows){const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key);if(rows.masters?.length){const combined=[...MASTER_EXERCISES.filter(m=>m.sourceId),...rows.masters.filter(m=>!MASTER_EXERCISES.some(e=>e.id===m.id))];await cache.put(key,new Response(JSON.stringify(combined),{headers:{'Content-Type':'application/json'}}))}try{await visualPackApply(rows)}catch(err){if(rows.masters?.length){if(old)await cache.put(key,old);else await cache.delete(key)}throw err}await repRestoreMasters()}
-async function visualPackApply(rows){const cache=await caches.open('silva-user-visual-v1'),previous=[];try{for(const r of rows){const key=visualCacheKey(r.id,r.phase);previous.push([key,await cache.match(key)]);await cache.put(key,new Response(r.blob,{headers:{'Content-Type':'image/webp'}}))}}catch(err){for(const [key,old] of previous.reverse()){if(old)await cache.put(key,old);else await cache.delete(key)}throw err}}
+const visualOrigin=value=>['repdb','personal'].includes(value)?value:'unknown';
+async function visualPackApply(rows,{commit,missingOnly=false}={}){
+  const write=async()=>{
+    const cache=await caches.open('silva-user-visual-v1'),previous=[];
+    try{
+      for(const r of rows){
+        const key=visualCacheKey(r.id,r.phase),old=await cache.match(key);
+        if(missingOnly&&old)continue;
+        await cache.put(key,new Response(r.blob,{headers:{'Content-Type':'image/webp','X-Silva-Figure-Origin':visualOrigin(r.origin)}}));
+        previous.push([key,old]);
+      }
+      await commit?.();
+      return previous.length;
+    }catch(err){
+      const failures=[];
+      for(const [key,old] of previous.reverse()){
+        try{
+          if(old)await cache.put(key,old);
+          else await cache.delete(key);
+        }catch(rollback){failures.push(rollback)}
+      }
+      if(failures.length)throw new AggregateError([err,...failures],'Falha ao salvar e ao recuperar algumas figuras. Confira as imagens locais antes de tentar novamente.');
+      throw err;
+    }
+  };
+  return navigator.locks?navigator.locks.request('silva-visual-images',write):write();
+}
+
 
 function visualLocalPanel(id){const url=phase=>'./visual-local/'+id+'/'+phase+'.webp';return '<div class="visual-local"><div class="visual-frames">'+['start','end'].map((phase,i)=>'<figure hidden><img hidden loading="lazy" class="visual-local-img" data-visual-src="'+url(phase)+'" alt="'+(i?'Posição final':'Posição inicial')+'"><figcaption>'+(i?'Final':'Inicial')+'</figcaption></figure>').join('')+'</div><small class="visual-empty">Nenhuma figura local instalada. Confira a variante antes de usar.</small><details><summary>Gerenciar imagens</summary><p class="muted">Selecione imagens autorizadas para este exercício. Para RepDB, use os arquivos oficiais gratuitos e mantenha o crédito. Não envie imagens sem direitos de uso.</p><label>Posição inicial<input type="file" data-visual-file="'+id+':start" accept="image/jpeg,image/png,image/webp"></label><label>Posição final<input type="file" data-visual-file="'+id+':end" accept="image/jpeg,image/png,image/webp"></label>'+btn('Remover figuras locais','visualRemove','full',id)+'<small>Imagens armazenadas neste navegador; exporte o pacote visual para backup.</small></details><a class="visual-credit" href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a></div>'}
-async function visualInstall(input){const [id,phase]=input.dataset.visualFile.split(':'),file=input.files?.[0];if(!file)return;if(!MASTER_EXERCISES.some(x=>x.id===id)||!['start','end'].includes(phase)||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Imagem inválida ou maior que 5 MB');const bitmap=await createImageBitmap(file);try{const canvas=document.createElement('canvas'),scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.8));if(!blob||blob.type!=='image/webp')throw Error('Conversão WebP indisponível');const cache=await caches.open('silva-user-visual-v1');await cache.put(new URL('./visual-local/'+id+'/'+phase+'.webp',location.href),new Response(blob,{headers:{'Content-Type':'image/webp'}}));render();notify('Figura local salva.')}finally{bitmap.close()}}
-const visualObjectUrls=new Map();const visualHydrate=()=>{for(const [node,url] of visualObjectUrls){if(!node.isConnected){URL.revokeObjectURL(url);visualObjectUrls.delete(node)}}for(const img of document.querySelectorAll('img[data-visual-src]:not([data-visual-checked])')){img.dataset.visualChecked='1';caches.open('silva-user-visual-v1').then(c=>c.match(new URL(img.dataset.visualSrc,location.href))).then(async r=>{if(!r||!img.isConnected)return;const blob=await r.blob();if(!img.isConnected)return;const url=URL.createObjectURL(blob);visualObjectUrls.set(img,url);img.src=url;img.hidden=false;const figure=img.closest('figure');if(figure)figure.hidden=false;const local=img.closest('.visual-local');if(local){local.classList.add('has-visual');const empty=local.querySelector('.visual-empty');if(empty)empty.hidden=true;const fallback=local.parentElement.querySelector('.visual-schematic');if(fallback)fallback.hidden=true;const unavailable=local.parentElement.querySelector('.visual-no-schema');if(unavailable)unavailable.hidden=true}}).catch(()=>{})}};new MutationObserver(visualHydrate).observe(document.getElementById('screen'),{childList:true,subtree:true});
+async function visualInstall(input){const [id,phase]=input.dataset.visualFile.split(':'),file=input.files?.[0];if(!file)return;if(!MASTER_EXERCISES.some(x=>x.id===id)||!['start','end'].includes(phase)||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Imagem inválida ou maior que 5 MB');const bitmap=await createImageBitmap(file);try{const canvas=document.createElement('canvas'),scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.8));if(!blob||blob.type!=='image/webp')throw Error('Conversão WebP indisponível');await visualPackApply([{id,phase,blob,origin:'personal'}]);render();notify('Figura local salva.')}finally{bitmap.close()}}
+const visualObjectUrls=new Map();const visualHydrate=()=>{for(const [node,url] of visualObjectUrls){if(!node.isConnected){URL.revokeObjectURL(url);visualObjectUrls.delete(node)}}for(const img of document.querySelectorAll('img[data-visual-src]:not([data-visual-checked])')){img.dataset.visualChecked='1';caches.open('silva-user-visual-v1').then(c=>c.match(new URL(img.dataset.visualSrc,location.href))).then(async r=>{if(!r||!img.isConnected)return;const blob=await r.blob();if(!img.isConnected)return;const url=URL.createObjectURL(blob);visualObjectUrls.set(img,url);img.src=url;img.hidden=false;const figure=img.closest('figure');if(figure){figure.hidden=false;const caption=figure.querySelector('figcaption');const origin=visualOrigin(r.headers.get('X-Silva-Figure-Origin'));caption.append(' · '+({repdb:'RepDB',personal:'Pessoal',unknown:'Origem desconhecida'}[origin]))}const local=img.closest('.visual-local');if(local){local.classList.add('has-visual');const empty=local.querySelector('.visual-empty');if(empty)empty.hidden=true;const fallback=local.parentElement.querySelector('.visual-schematic');if(fallback)fallback.hidden=true;const unavailable=local.parentElement.querySelector('.visual-no-schema');if(unavailable)unavailable.hidden=true}}).catch(()=>{})}};new MutationObserver(visualHydrate).observe(document.getElementById('screen'),{childList:true,subtree:true});
 document.addEventListener('change',e=>{if(e.target.matches('input[data-visual-file]')){const t=e.target;enqueue(async()=>{try{await visualInstall(t)}catch(err){notify(err.message,true)}})}});
 
 function visualMaster(e){const c=B.catalog.find(c=>c.id===e.catalogId);return e.masterId||c?.masterId||null}
 function visualReference(id){const r=SilvaVisual.diagram(id),local=id&&/^EX-\d{4}$/.test(id)?visualLocalPanel(id):'';if(!r)return local+'<small class="muted visual-no-schema">Sem esquema próprio.</small>';return local+ '<div class="visual-schematic"><div class="visual-frames"><figure>'+r.start+'<figcaption>Inicial</figcaption></figure><figure>'+r.end+'<figcaption>Final</figcaption></figure></div><p><b>Principal:</b> '+esc(r.primary)+'</p><p><b>Secundários:</b> '+esc(r.secondary)+'</p><small>Esquema ilustrativo original, não validado por profissional; não substitui orientação de execução.</small></div>'}
 function visualContext(d,e,i){const prev=quickReference(B.sessions,e,d),ref=prev?.sets.at(-1),c=B.catalog.find(c=>c.id===e.catalogId);const rows=ref?SilvaIntel.progress(B.sessions.filter(s=>s.id!==d.id&&s.date<=d.date).map(s=>({...s,exercises:s.exercises.filter(x=>exerciseKey(x)===exerciseKey(e))}))).filter(r=>r.unit===ref.unit&&r.reps===ref.reps):[],best=rows[0];return '<details class="visual-context"><summary>Copiloto · referência e figura</summary><div class="intel-kpis">'+intelMetric('Última série',ref?referenceText(ref):'—',prev?fmt(prev.date):'Sem histórico')+intelMetric('Melhor carga comparável',best?num(best.best)+' '+best.unit:'—',best?best.reps+' repetições · '+best.trend:'Sem comparação')+'</div>'+(c?.photo?safeGymPhoto(c):'')+visualReference(visualMaster(e))+'<label for="dictate-'+i+'">Ditado do teclado · uma série</label><input id="dictate-'+i+'" placeholder="50 kg 12 repetições" autocomplete="off">'+btn('Revisar série ditada','visualDictate','full',i)+'<small>Use o microfone do teclado, se disponível. A série só será realizada após confirmação individual.</small></details>'}
 function aiConnectData(){const ss=selectedSessions().map(s=>({date:s.date,exercises:s.exercises.map(e=>({exerciseId:e.catalogId||null,name:e.name,group:e.group,combination:e.combo||null,sets:e.sets.map(t=>({load:t.load,reps:t.reps,unit:t.unit,warmup:t.warmup,technique:t.technique,rir:t.rir}))}))}));return {type:'silva-training-v1',instruction:'Analise registros reais e compare somente mesmo exercício, aparelho, unidade e repetições. Não prescreva treino; declare dados insuficientes e limitações.',sessions:ss}}
-function aiConnectPanel(){return '<section class="ai-connect"><h3>AI Connect · ChatGPT</h3><p class="muted">Revise o período e compartilhe manualmente. Nenhum envio automático.</p>'+btn('Compartilhar arquivo de treino','aiShare','full')+'<a class="ai-open" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT (internet)</a><small>O arquivo não é anexado automaticamente ao ChatGPT. Se o compartilhamento não estiver disponível, use o arquivo exportado.</small></section>'}
+function aiConnectPanel(){return '<section class="ai-connect"><h3>ChatGPT</h3>'+btn('Compartilhar arquivo de treino','aiShare','full')+'<a class="ai-open" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT (internet)</a><small>Anexe no ChatGPT o arquivo compartilhado ou exportado.</small></section>'}
 
 function flowExercise(d,e,i){const prev=quickReference(B.sessions,e,d),q=quickByExercise(d,i),done=doneCount(e);const ledger=seriesRows(e,prev).replace(/id="series-(\d+)"/g,(_,j)=>'id="flow-'+i+'-series-'+j+'"').replace(/data-set="(\d+):/g,(_,j)=>'data-flow-set="'+i+':'+j+':').replace(/data-action="confirmSet" data-arg="(\d+)"/g,(_,j)=>'data-action="flowConfirm" data-arg="'+i+':'+j+'"').replace(/data-action="removeSet" data-arg="(\d+)"/g,(_,j)=>'data-action="flowRemoveSet" data-arg="'+i+':'+j+'"');return '<article class="flow-exercise" id="flow-ex-'+i+'"><div class="row"><div><small class="v10-kicker">'+(i+1)+' · '+esc(e.group)+'</small><h3>'+esc(e.name)+'</h3></div><small>'+done+'/'+e.sets.length+'</small></div>'+(e.combo?'<div class="flow-combo">Supersérie / combinação · '+esc(e.combo)+' · '+(d.exercises.slice(0,i+1).filter(x=>x.combo===e.combo).length)+'/'+d.exercises.filter(x=>x.combo===e.combo).length+'</div>':'')+equipmentInfo(e)+ledger+visualContext(d,e,i)+'<div class="grid two">'+btn('+ Série','flowAddSet','',i)+(e.sets.length?btn('Replicar séries','flowRepeat','',i):'')+'</div><details><summary>Mais opções do exercício</summary>'+btn('Regulagem, intervalo e substituição','flowClassicExercise','full',i)+(e.catalogId?btn(favorites().includes(e.catalogId)?'★ Favorito':'☆ Favoritar','toggleFavorite','full',e.catalogId):'')+'<small>Campos avulsos pendentes: '+(String(q.load||'').trim()||String(q.reps||'').trim()||q.warmup?'Sim — abra as opções para revisar':'Não')+'</small></details></article>'}
-function flowRows(){const q=normalizeExercise(view.routineQuery||''),group=view.flowGroup||'Todos',type=view.flowType||'Todos',favoriteOnly=view.flowFavorites===true;const {local,master}=inlineExerciseRows(B.catalog,null,group,q);const choices=(view.flowSelected||[]),eligible=c=>type==='Todos'||normalizeExercise(c.type||c.equipment)===normalizeExercise(type),chosen=id=>choices.includes(id),existing=new Set((view.pickerMode==='flowRoutine'?view.routineEdit?.exercises:B.draft?.exercises||[]).map(e=>e.catalogId));const row=(c,kind)=>{const key=kind+':'+c.id;return '<button class="listbtn flow-choice '+(chosen(key)?'active':'')+'" data-action="flowToggle" data-arg="'+esc(key)+'" aria-pressed="'+chosen(key)+'"><div>'+esc(c.name)+'<small>'+esc(c.group+' · '+(c.number?'Aparelho '+c.number+' · ':'')+(c.type||c.equipment||''))+'</small></div><span>'+(chosen(key)?'✓':'＋')+'</span></button>'};return local.filter(c=>!existing.has(c.id)&&eligible(c)&&(!favoriteOnly||favorites().includes(c.id))).sort((x,y)=>Number(favorites().includes(y.id))-Number(favorites().includes(x.id))||recentRank(y.id)-recentRank(x.id)).map(c=>row(c,'local')).join('')+(!favoriteOnly?master.filter(eligible).slice(0,view.routineLimit||20).map(c=>row(c,'master')).join(''):'')+(!favoriteOnly&&master.filter(eligible).length>(view.routineLimit||20)?btn('Mostrar mais','routineMore','full'):'')}
+function flowRows(){const q=normalizeExercise(view.routineQuery||''),group=view.flowGroup||'Todos',type=view.flowType||'Todos',favoriteOnly=view.flowFavorites===true;const {local,master}=inlineExerciseRows(B.catalog,null,group,q);const choices=(view.flowSelected||[]),eligible=c=>type==='Todos'||normalizeExercise(c.type||c.equipment)===normalizeExercise(type),chosen=id=>choices.includes(id),existing=new Set((view.pickerMode==='flowRoutine'?view.routineEdit?.exercises:B.draft?.exercises||[]).map(e=>e.catalogId));const row=(c,kind)=>{const key=kind+':'+c.id;return '<button class="listbtn flow-choice '+(chosen(key)?'active':'')+'" data-action="flowToggle" data-arg="'+esc(key)+'" aria-pressed="'+chosen(key)+'"><div>'+esc(kind==='master'?repLocalizedName(c):c.name)+'<small>'+esc(c.group+' · '+(c.number?'Aparelho '+c.number+' · ':'')+(c.type||c.equipment||''))+'</small></div><span>'+(chosen(key)?'✓':'＋')+'</span></button>'};return local.filter(c=>!existing.has(c.id)&&eligible(c)&&(!favoriteOnly||favorites().includes(c.id))).sort((x,y)=>Number(favorites().includes(y.id))-Number(favorites().includes(x.id))||recentRank(y.id)-recentRank(x.id)).map(c=>row(c,'local')).join('')+(!favoriteOnly?master.filter(eligible).slice(0,view.routineLimit||20).map(c=>row(c,'master')).join(''):'')+(!favoriteOnly&&master.filter(eligible).length>(view.routineLimit||20)?btn('Mostrar mais','routineMore','full'):'')}
 function flowPickerPage(){const types=[...new Set([...B.catalog.map(c=>c.type),...MASTER_EXERCISES.map(c=>c.equipment)].filter(Boolean))].sort();return '<h2>Adicionar exercícios</h2>'+field('Buscar exercício ou aparelho','routineQuery',view.routineQuery||'')+'<div class="grid two"><label>Grupo<select id="flowGroup">'+opt(['Todos',...C.groups],view.flowGroup||'Todos')+'</select></label><label>Equipamento<select id="flowType">'+opt(['Todos',...types],view.flowType||'Todos')+'</select></label></div>'+btn(view.flowFavorites?'★ Favoritos ativos':'☆ Apenas favoritos','flowFavoriteFilter','full')+'<div id="routinePickerRows">'+flowRows()+'</div><div class="flow-finish">'+(view.flowSelected?.length?btn('Adicionar '+view.flowSelected.length+' exercícios','flowApply','primary full'):'<button class="primary full" disabled>Selecione exercícios</button>')+'</div>'}
 function openFlowPicker(mode){preserveRoutineName();view.pickerMode=mode;view.routineQuery='';view.routineLimit=20;view.flowGroup='Todos';view.flowType='Todos';view.flowFavorites=false;view.flowSelected=[];nav('Selecionar exercício')}
 function flowPartial(d){const pending=d.exercises.some((e,i)=>{const q=quickByExercise(d,i);return String(q.load??'').trim()||String(q.reps??'').trim()||q.warmup});if(pending)throw Error('Revise os campos avulsos pendentes antes de finalizar.');const n=d.exercises.flatMap(e=>e.sets).filter(t=>t.done===true).length;if(!n)throw Error('Confirme pelo menos uma série realizada.');return {n,omitted:d.exercises.flatMap(e=>e.sets).filter(t=>t.done!==true).length,empty:d.exercises.filter(e=>!e.sets.some(t=>t.done===true)).length}}
@@ -136,10 +810,10 @@ function exactMaster(name,group){const q=normalizeExercise(name);const found=MAS
 function masterById(id){return MASTER_EXERCISES.find(e=>e.id===id)}
 function masterCatalogEntry(b,m){let existing=b.catalog.find(x=>x.masterId===m.id&&!x.number&&normalizeExercise(x.name)===normalizeExercise(m.name)&&x.group===m.group);if(existing)return existing;const possible=b.catalog.filter(x=>!x.masterId&&!x.number&&normalizeExercise(x.name)===normalizeExercise(m.name)&&x.group===m.group&&(!x.type||normalizeExercise(x.type)===normalizeExercise(m.equipment)));if(possible.length===1){possible[0].masterId=m.id;return possible[0]}const entry={id:C.id('E'),masterId:m.id,name:m.name,group:m.group,type:m.equipment,number:'',aliases:m.aliases.slice(),settings:{}};b.catalog.push(entry);return entry}
 function libraryResults(){const selected=view.libraryGroup||'Todos',groups=selected==='Todos'?[]:[selected],matches=masterMatches(view.libraryQuery||'',groups);return '<p class="muted">'+matches.length+' exercícios encontrados · mostrando até 40</p>'+matches.slice(0,40).map(m=>'<div class="card library-exercise"><b class="library-name">'+esc(repLocalizedName(m))+'</b><small class="library-meta">'+esc([m.activity,m.group,m.equipment].filter(Boolean).join(' · '))+'</small><details class="visual-context"><summary>Ver execução e músculos</summary>'+visualReference(m.id)+(m.primaryGroups?.length?'<p class="muted">Principais: '+esc(m.primaryGroups.join(', '))+'</p>':'')+(m.secondaryGroups?.length?'<p class="muted">Secundários: '+esc(m.secondaryGroups.join(', '))+'</p>':'')+'<details class="library-aliases"><summary>Nomes alternativos</summary><p>'+esc(m.aliases.join(' · '))+'</p></details></details>'+btn('Adicionar ao catálogo','addMaster','full',m.id)+'</div>').join('')}
-function libraryPage(){return '<div class="library-heading"><h2>Biblioteca de exercícios</h2><small>Referência de cadastro · confirme a variante com seu personal.</small></div>'+field('Pesquisar nome ou sinônimo','libraryQuery',view.libraryQuery||'')+'<label for="libraryGroup">Grupo muscular</label><select id="libraryGroup">'+opt(['Todos',...repLibraryGroups()],view.libraryGroup||'Todos')+'</select><details class="card library-management" '+(view.repRows||view.repReverseRows?'open':'')+'><summary>Gerenciar biblioteca e figuras</summary>'+repPanel()+repReversePanel()+visualPackPanel()+'</details><div id="libraryResults">'+libraryResults()+'</div>'}
+function libraryPage(){return '<div class="library-heading"><h2>Biblioteca de exercícios</h2></div>'+field('Pesquisar nome ou sinônimo','libraryQuery',view.libraryQuery||'')+'<label for="libraryGroup">Grupo muscular ou modalidade</label><select id="libraryGroup">'+opt(['Todos',...repLibraryGroups()],view.libraryGroup||'Todos')+'</select><details class="card library-management" '+(view.repRows||view.repReverseRows?'open':'')+'><summary>Gerenciar biblioteca e figuras</summary>'+repPanel()+repReversePanel()+visualPackPanel()+'</details><div id="libraryResults">'+libraryResults()+'</div>'}
 function masterLinkOptions(c){const q=normalizeExercise(c?.name),suggested=c&&exactMaster(c.name,c.group);return '<label for="catMaster">Exercício mestre (opcional)</label><select id="catMaster"><option value="">Sem vínculo</option>'+MASTER_EXERCISES.map(m=>'<option value="'+m.id+'" '+(c?.masterId===m.id?'selected':'')+'>'+esc(m.name+' · '+m.group)+'</option>').join('')+'</select>'+(suggested&&!c.masterId?'<p class="muted">Possível correspondência: '+esc(suggested.name)+'. Confirme no seletor.</p>':'')}
-function filterTrainingCatalog(catalog,groups,mode,query){const q=String(query||'').toLowerCase().trim(),planned=Array.isArray(groups)?groups:[];return catalog.filter(c=>(mode==='Todos'||mode==='Planejados'&&(!planned.length||planned.includes(c.group))||mode===c.group)&&[c.name,c.number,...(c.aliases||[])].join(' ').toLowerCase().includes(q))}function inlineExerciseRows(catalog,draft,mode,query){const planned=draft?.groups||[],groups=mode==='Todos'?[]:mode==='Planejados'?planned:[mode],q=normalizeExercise(query),inGroup=e=>!groups.length||groups.includes(e.group),matches=e=>!q||[e.name,e.number,e.type,e.equipment,...(e.aliases||[])].some(x=>normalizeExercise(x).includes(q)),linked=new Set(catalog.filter(c=>c.masterId).map(c=>c.masterId));const local=catalog.filter(c=>inGroup(c)&&(matches(c)||!!(c.masterId&&masterById(c.masterId)&&matches(masterById(c.masterId)))));const master=MASTER_EXERCISES.filter(m=>inGroup(m)&&matches(m)&&!linked.has(m.id)&&!catalog.some(c=>!c.masterId&&!c.number&&c.group===m.group&&normalizeExercise(c.name)===normalizeExercise(m.name)&&(!c.type||normalizeExercise(c.type)===normalizeExercise(m.equipment))));return {local,master}}
-function recentRank(id){const s=B.sessions.filter(s=>s.exercises.some(e=>e.catalogId===id)).map(s=>s.date).sort().at(-1);return s?Number(s.replace(/-/g,'')):0}function searchResults(){const d=B.draft,{local,master}=inlineExerciseRows(B.catalog,d,view.filter,view.query),already=id=>d?.exercises.some(e=>e.catalogId===id);const selectedMaster=id=>d?.exercises.some(e=>e.masterId===id);const localRow=c=>'<button class="listbtn" data-action="'+(already(c.id)?'active':'addCatalog')+'" data-arg="'+esc(already(c.id)?d.exercises.findIndex(e=>e.catalogId===c.id):c.id)+'"><div>'+esc((favorites().includes(c.id)?'★ ':'')+c.name)+'<small>'+esc(c.group+(c.number?' · '+c.number:'')+(c.type?' · '+c.type:''))+'</small></div>'+(already(c.id)?'✓':'＋')+'</button>';const masterRow=m=>'<button class="listbtn" data-action="inlineMaster" data-arg="'+esc(m.id)+'"><div>'+esc(m.name)+'<small>'+esc(m.group+' · '+m.equipment)+'</small></div>＋</button>';const limit=view.inlineLimit||12;const available=master.filter(m=>!selectedMaster(m.id));return (local.length?'<h3>Meus aparelhos e exercícios</h3>'+local.slice().sort((x,y)=>Number(favorites().includes(y.id))-Number(favorites().includes(x.id))||recentRank(y.id)-recentRank(x.id)).map(localRow).join(''):'')+(available.length?'<h3>Biblioteca integrada · '+available.length+'</h3>'+available.slice(0,limit).map(masterRow).join('')+(available.length>limit?btn('Mostrar mais exercícios','moreInline','full'):''):'')||'<p class="muted">Nenhum exercício encontrado. Ajuste a busca ou cadastre um personalizado.</p>'}
+function filterTrainingCatalog(catalog,groups,mode,query){const q=String(query||'').toLowerCase().trim(),planned=Array.isArray(groups)?groups:[];return catalog.filter(c=>(mode==='Todos'||mode==='Planejados'&&(!planned.length||planned.includes(c.group))||mode===c.group)&&[c.name,c.number,...(c.aliases||[])].join(' ').toLowerCase().includes(q))}function inlineExerciseRows(catalog,draft,mode,query){const planned=draft?.groups||[],groups=mode==='Todos'?[]:mode==='Planejados'?planned:[mode],q=normalizeExercise(query),inGroup=e=>repGroupMatch(e,groups),matches=e=>!q||[e.name,repLocalizedName(e),e.number,e.type,e.equipment,...(e.aliases||[])].some(x=>normalizeExercise(x).includes(q)),linked=new Set(catalog.filter(c=>c.masterId).map(c=>c.masterId));const local=catalog.filter(c=>inGroup(c)&&(matches(c)||!!(c.masterId&&masterById(c.masterId)&&matches(masterById(c.masterId)))));const master=MASTER_EXERCISES.filter(m=>inGroup(m)&&matches(m)&&!linked.has(m.id)&&!catalog.some(c=>!c.masterId&&!c.number&&c.group===m.group&&normalizeExercise(c.name)===normalizeExercise(m.name)&&(!c.type||normalizeExercise(c.type)===normalizeExercise(m.equipment))));return {local,master}}
+function recentRank(id){const s=B.sessions.filter(s=>s.exercises.some(e=>e.catalogId===id)).map(s=>s.date).sort().at(-1);return s?Number(s.replace(/-/g,'')):0}function searchResults(){const d=B.draft,{local,master}=inlineExerciseRows(B.catalog,d,view.filter,view.query),already=id=>d?.exercises.some(e=>e.catalogId===id);const selectedMaster=id=>d?.exercises.some(e=>e.masterId===id);const localRow=c=>'<button class="listbtn" data-action="'+(already(c.id)?'active':'addCatalog')+'" data-arg="'+esc(already(c.id)?d.exercises.findIndex(e=>e.catalogId===c.id):c.id)+'"><div>'+esc((favorites().includes(c.id)?'★ ':'')+c.name)+'<small>'+esc(c.group+(c.number?' · '+c.number:'')+(c.type?' · '+c.type:''))+'</small></div>'+(already(c.id)?'✓':'＋')+'</button>';const masterRow=m=>'<button class="listbtn" data-action="inlineMaster" data-arg="'+esc(m.id)+'"><div>'+esc(repLocalizedName(m))+'<small>'+esc(m.group+' · '+m.equipment)+'</small></div>＋</button>';const limit=view.inlineLimit||12;const available=master.filter(m=>!selectedMaster(m.id));return (local.length?'<h3>Meus aparelhos e exercícios</h3>'+local.slice().sort((x,y)=>Number(favorites().includes(y.id))-Number(favorites().includes(x.id))||recentRank(y.id)-recentRank(x.id)).map(localRow).join(''):'')+(available.length?'<h3>Biblioteca integrada · '+available.length+'</h3>'+available.slice(0,limit).map(masterRow).join('')+(available.length>limit?btn('Mostrar mais exercícios','moreInline','full'):''):'')||'<p class="muted">Nenhum exercício encontrado. Ajuste a busca ou cadastre um personalizado.</p>'}
 function exerciseEditor(e){let prev=quickReference(B.sessions,e,B.draft);return card(`<h3 style="margin-top:0">${esc(e.name)}</h3>${prev?`<p class="muted">Referência ${fmt(prev.date)}: ${prev.sets.filter(t=>!t.warmup).map(t=>`${num(t.load)} ${esc(t.unit)} × ${t.reps}`).join(' · ')}</p>`:'<p class="muted">Sem referência anterior.</p>'}${e.sets.map((t,i)=>`<div class="tile" style="margin:8px 0"><div class="row"><b>Série ${i+1}</b>${btn('Excluir','removeSet','',i)}</div><div class="set"><div><label for="l${i}">Carga</label><input id="l${i}" data-set="${i}:load" inputmode="decimal" value="${esc(t.load)}"></div><div><label for="r${i}">Repetições</label><input id="r${i}" data-set="${i}:reps" inputmode="numeric" value="${esc(t.reps)}"></div><div class="unit"><label for="u${i}">Unidade</label><select id="u${i}" data-set="${i}:unit">${opt(C.units,t.unit)}</select></div></div><label class="check"><input type="checkbox" data-set="${i}:warmup" ${t.warmup?'checked':''}> Aquecimento</label><details><summary>RIR e observações</summary><label>RIR (opcional)<input data-set="${i}:rir" inputmode="numeric" value="${esc(t.rir??'')}"></label><label>Observação<input data-set="${i}:note" value="${esc(t.note)}"></label></details></div>`).join('')}<div class="grid two">${btn('+ Série','addSet','primary')}${e.sets.length?btn('Repetir última','repeatSet'):''}</div>${btn('Concluir exercício / avançar','nextExercise','full')}`)}function normalizedDraft(){if(!B.draft)throw Error('Nenhum rascunho ativo.');let d=C.clone(B.draft);if(d.exercises.some((e,i)=>{let q=quickByExercise(d,i);return String(q.load??'').trim()!==''||String(q.reps??'').trim()!==''||q.warmup}))throw Error('Confirme ou limpe os campos da série pendente antes de concluir');if(seriesIssue(d)>=0)throw Error('Confirme as séries planejadas ou exclua as que não realizou');delete d.quick;delete d.activeIndex;d.exercises=d.exercises.map(({quickInput,...e})=>({...e,sets:e.sets.map(({done,...t})=>({...t,load:t.load===''?NaN:Number(String(t.load).replace(',','.')),reps:t.reps===''?NaN:Number(t.reps),rir:t.rir===''||t.rir==null?null:Number(t.rir)}))}));let b=C.clone(B);let old=b.sessions.findIndex(s=>s.id===d.id);if(old>=0)b.sessions[old]=d;else b.sessions.push(d);C.validate(b);return d}function review(){let s;try{s=normalizedDraft()}catch(e){return `<h2>Revisar treino</h2><p class="danger">${esc(e.message)}.${e.message==='Treino equivalente duplicado'?' Revise a data ou os valores efetivamente realizados; nenhum treino foi salvo.':' Complete as séries e os exercícios antes de salvar.'}</p>${e.message==='Treino equivalente duplicado'?btn('Revisar data e organização','editDraftDetails','primary full'):''}${seriesIssue(B.draft)>=0?btn('Corrigir exercício pendente','fixIssue','primary full',seriesIssue(B.draft)):''}${btn('Voltar ao treino','goto','full','Meu treino')}${B.draft?discardButton():''}`}return `<h2>Revisar treino</h2>${sessionDetail(s)}${companionSummary(s)}${B.sessions.some(x=>x.id===s.id)?field('Motivo da correção','correctionReason'):''}${btn('Confirmar e salvar treino','saveSession','primary full')}${btn('Voltar ao treino','goto','full','Meu treino')}${discardButton()}`}function sessionDetail(s){return card(`<p class="muted">${fmt(s.date)} · ${s.exercises.length} exercícios</p>${s.generalWarmup?'<p>✓ Aquecimento geral</p>':''}${s.exercises.map(e=>`<hr><b>${esc(e.name)}</b><p class="muted">${esc(e.group)}</p><div class="grid two">${e.sets.map(t=>tile(t.warmup?'Aquecimento':`${t.reps} rep.`,`${num(t.load)} ${t.unit}`)+(t.note?`<small>${esc(t.note)}</small>`:'')).join('')}</div>`).join('')}${s.notes?`<p>${esc(s.notes)}</p>`:''}`)}function discardDraft(b){if(!b.draft)throw Error('Nenhum treino em andamento.');const d=C.clone(b.draft);b.checkpoints.push({id:C.id('CP'),at:new Date().toISOString(),draft:d,kind:'discarded'});b.draft=null;audit(b,'Rascunho descartado',d.id,null,'Descarte confirmado pelo usuário')}
 function deleteSession(b,id){const s=b.sessions.find(x=>x.id===id);if(!s)throw Error('Treino não encontrado.');if(b.draft?.id===id)throw Error('Descarte ou conclua a correção deste treino primeiro.');b.sessions=b.sessions.filter(x=>x.id!==id);audit(b,'Treino excluído',C.clone(s),null,'Exclusão confirmada pelo usuário')}
 function deletedSessions(b){const ids=C.deletedSessionIds(b);return [...ids].map(id=>b.audit.slice().reverse().find(r=>r.type==='Treino excluído'&&r.before?.id===id)?.before).filter(Boolean)}
@@ -198,7 +872,7 @@ if(tab==='gym'){const all=I.progress(B.sessions),q=normalizeExercise(view.intelG
 if(tab==='ai'){content=card(intelHead('PRIVACIDADE','Sua IA, seus dados','Nenhum envio automático. Compartilhe somente se desejar.')+'<h3>Analisar meus treinos</h3><p class="muted">1. Escolha o período. 2. Exporte o arquivo. 3. Envie à IA de sua preferência para análise.</p>'+periodUI()+btn('Exportar treino para IA','intelExport','primary full')+aiConnectPanel())+card('<details class="intel-workflow" '+(view.intelPending?'open':'')+'><summary>Importar avaliação Fitdays</summary>'+intelGuide('body')+(view.intelPending?'<div class="notice"><b>Revisão · '+fmt(view.intelPending.date)+'</b>'+Object.entries(view.intelPending.values).map(([k,v])=>'<p>'+esc(bodyFields[k][0])+': '+num(v)+' '+esc(bodyFields[k][1])+'</p>').join('')+'<p>'+esc(view.intelPending.notes)+'</p>'+btn('Confirmar avaliação','intelConfirm','primary full')+btn('Cancelar','intelCancel','full')+'</div>':'')+'</details>')+card('<details class="intel-workflow"><summary>Importar ficha do treinador</summary>'+intelGuide('routine')+'</details>')}
 return '<section class="intel-hub"><div class="intel-hero"><small class="v10-kicker">PERFORMANCE INTELLIGENCE</small><h2>Central de inteligência</h2><small>Seus dados. Suas decisões.</small></div><div class="intel-tabs" aria-label="Módulos de inteligência">'+[['week','Semana','calendar'],['strength','Força','strength'],['muscle','Músculos','body'],['body','Corpo','scale'],['gym','Academia','strength'],['ai','IA','file']].map(([k,n,i])=>'<button data-action="intelTab" data-arg="'+k+'" aria-pressed="'+(tab===k)+'" class="'+(tab===k?'active':'')+'">'+panelIcon(i)+'<span>'+n+'</span></button>').join('')+'</div>'+content+'</section>'}
 function render(){if(!B)return;const began=performance.now();document.body.classList.toggle('large',!!B.preferences.large);document.body.classList.toggle('focus-mode',personalSettings(B).focus);document.body.classList.toggle('training-screen',screen==='Meu treino');document.body.classList.toggle('library-screen',screen==='Biblioteca de exercícios');document.querySelectorAll('nav button').forEach(x=>{let n=x.dataset.go,active=n===screen||n==='Treinar'&&['Meu treino','Revisar treino'].includes(screen)||n==='Evolução'&&(evoItems.includes(screen)||['Avaliação corporal','Check-in'].includes(screen))||n==='Perfil'&&['Minha academia','Cadastro aparelho','Meus objetivos','Meta semanal','Meus dados','Auditoria','Acessibilidade','Recuperar treino','Atualizações','Personalizar perfil'].includes(screen);x.classList.toggle('active',active);x.setAttribute('aria-current',active?'page':'false')});let pages={'Minhas fichas':routinePage,'Editar ficha':routineEditor,'Selecionar exercício':routinePicker,'Treinar':home,'Meu treino':training,'Revisar treino':review,'Evolução':evolution,'Central de inteligência':intelPage,'Perfil':profile,'Personalizar perfil':personalPage,'Distribuição muscular':dist,'Evolução de força':strength,'Recordes pessoais':records,'Histórico de treinos':history,'Consistência semanal':consistency,'Composição corporal':body,'Avaliação corporal':bodyForm,'Recuperação':recovery,'Check-in':recForm,'Minha academia':catalog,'Biblioteca de exercícios':libraryPage,'Cadastro aparelho':catalogForm,'Meus objetivos':goals,'Meta semanal':goalWeek,'Relatório para o personal':report,'Meus dados':dataPage,'Auditoria':auditPage,'Recuperar treino':checkpoints,'Acessibilidade':accessibilityPage,'Atualizações':updatePage};$('#screen').dataset.page=screen;$('#screen').classList.toggle('internal-screen',!!screenDesign[screen]);$('#screen').innerHTML=contextualNav(screen)+decorateScreen(screen,(pages[screen]||home)());timerTick();if(window.__silvaMetrics)window.__silvaMetrics.push(performance.now()-began);}
-timerTickHandle=setInterval(timerTick,500);document.addEventListener('visibilitychange',timerTick);window.addEventListener('pageshow',timerTick);function download(name,text,type='application/json'){let u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}let importMode='import';async function action(a,arg){let i=Number(arg),d=B.draft;switch(a){case 'intelPrompt':{const body=arg==='body',schema=body?{type:'silva-body-v1',date:'AAAA-MM-DD',values:{weight:80,fat:20}}:{type:'silva-routine-v1',name:'Nome da ficha',exercises:[{name:'Nome do exercício',group:'Peito',plan:[{load:20,reps:12,unit:'kg',warmup:false}]}]};const text='Transcreva exclusivamente os valores reais do documento fornecido, sem inventar dados ou prescrever exercícios. Devolva apenas JSON válido, no formato abaixo. Os valores do exemplo são ilustrativos, substitua por dados reais. '+(body?'Campos permitidos: '+Object.keys(bodyFields).join(', ')+'. Omitir medidas ausentes.':'Grupos: '+C.groups.join(', ')+'. Unidades: '+C.units.join(', ')+'. Se faltar carga, repetição ou unidade, peça confirmação em vez de inventar.')+'\n'+JSON.stringify(schema,null,2);try{await navigator.clipboard.writeText(text);notify('Instrução copiada.')}catch{download('silva-instrucao-ia.txt',text,'text/plain');notify('Instrução exportada em arquivo.')}break}case 'intelGymSearch':view.intelGymQuery=read('intelGymQuery');render();break;case 'intelRoutineReview':{const p=SilvaIntel.parseRoutine(read('intelRoutineJson'),B.catalog,C.groups,C.units);view.newRoutine=true;view.routineEdit={id:C.id('ROT'),name:p.name,version:1,updatedAt:new Date().toISOString(),exercises:p.exercises,versions:[]};nav('Editar ficha');notify('Revise todos os exercícios e salve somente se corresponderem à prescrição.');break}case 'intelTab':view.intelTab=arg;view.intelPending=null;render();break;case 'intelExport':download('silva-analise-ia.json',JSON.stringify(aiConnectData(),null,2));break;case 'aiShare':{const text=JSON.stringify(aiConnectData(),null,2);const file=new File([text],'silva-analise-ia.json',{type:'application/json'});if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Agente Silva — análise de treino'})}catch(e){if(e.name!=='AbortError'){download(file.name,text);notify('Compartilhamento indisponível; arquivo exportado.')}}}else{download(file.name,text);notify('Arquivo exportado. Anexe manualmente no ChatGPT.')}break}case 'repBulkAll':await repBulkAdd(true);break;case 'repBulkAdd':await repBulkAdd();break;case 'repReverseFilter':view.repReverseQuery=read('repReverseQuery');render();break;case 'repReverseAdd':await repReverseAdd(arg);break;case 'repAuditExport':await repAuditExport();break;case 'repPreview':await repPreview();break;case 'repInstall':await repInstall();break;case 'visualPackExport':await visualPackExport();break;case 'visualPackReview':{const rows=await visualPackRead($('#visualPackFile')?.files?.[0]);const names=[...new Set(rows.map(r=>r.name))];if(!confirm('Instalar '+rows.length+' figuras autorizadas para '+names.length+' exercícios? Figuras existentes nas mesmas posições serão substituídas. Confira as variantes: '+names.slice(0,8).join('; ')+(names.length>8?' …':'')))return;await visualPackRestore(rows);render();notify('Pacote instalado: '+rows.length+' figuras.');break}case 'visualRemove':{if(!MASTER_EXERCISES.some(x=>x.id===arg)||!confirm('Remover as duas figuras locais deste exercício?'))return;const cache=await caches.open('silva-user-visual-v1');for(const phase of ['start','end'])await cache.delete(new URL('./visual-local/'+arg+'/'+phase+'.webp',location.href));render();break}case 'visualDictate':{const e=d?.exercises[i];if(!e)throw Error('Exercício indisponível');const t=SilvaVisual.parseDictation(read('dictate-'+i),C.units);if(!confirm('Adicionar série planejada: '+referenceText(t)+'? Confirme a realização separadamente.'))return;await edit(b=>{b.draft.exercises[i].sets.push({...t,warmup:false,done:false})});render();break}case 'intelReview':view.intelPending=null;{const p=SilvaIntel.parseBody(read('intelJson'),bodyFields,C.dateOK);if(B.body.some(x=>x.date===p.date))throw Error('Já existe avaliação nesta data.');view.intelPending=p;render();}break;case 'intelCancel':view.intelPending=null;render();break;case 'intelConfirm':{const p=view.intelPending;if(!p||!confirm('Salvar somente os valores revisados?'))return;await edit(b=>{if(b.body.some(x=>x.date===p.date))throw Error('Data duplicada');const r={...p,id:C.id('BODY')};b.body.push(r);audit(b,'Avaliação corporal',null,r,'Importação IA revisada pelo usuário')});view.intelPending=null;render();notify('Avaliação salva localmente.');break}case 'classicMode':view.classicMode=true;render();break;
+timerTickHandle=setInterval(timerTick,500);document.addEventListener('visibilitychange',timerTick);window.addEventListener('pageshow',timerTick);function download(name,text,type='application/json'){let u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}let importMode='import';async function action(a,arg){let i=Number(arg),d=B.draft;switch(a){case 'intelPrompt':{const body=arg==='body',schema=body?{type:'silva-body-v1',date:'AAAA-MM-DD',values:{weight:80,fat:20}}:{type:'silva-routine-v1',name:'Nome da ficha',exercises:[{name:'Nome do exercício',group:'Peito',plan:[{load:20,reps:12,unit:'kg',warmup:false}]}]};const text='Transcreva exclusivamente os valores reais do documento fornecido, sem inventar dados ou prescrever exercícios. Devolva apenas JSON válido, no formato abaixo. Os valores do exemplo são ilustrativos, substitua por dados reais. '+(body?'Campos permitidos: '+Object.keys(bodyFields).join(', ')+'. Omitir medidas ausentes.':'Grupos: '+C.groups.join(', ')+'. Unidades: '+C.units.join(', ')+'. Se faltar carga, repetição ou unidade, peça confirmação em vez de inventar.')+'\n'+JSON.stringify(schema,null,2);try{await navigator.clipboard.writeText(text);notify('Instrução copiada.')}catch{download('silva-instrucao-ia.txt',text,'text/plain');notify('Instrução exportada em arquivo.')}break}case 'intelGymSearch':view.intelGymQuery=read('intelGymQuery');render();break;case 'intelRoutineReview':{const p=SilvaIntel.parseRoutine(read('intelRoutineJson'),B.catalog,C.groups,C.units);view.newRoutine=true;view.routineEdit={id:C.id('ROT'),name:p.name,version:1,updatedAt:new Date().toISOString(),exercises:p.exercises,versions:[]};nav('Editar ficha');notify('Revise todos os exercícios e salve somente se corresponderem à prescrição.');break}case 'intelTab':view.intelTab=arg;view.intelPending=null;render();break;case 'intelExport':download('silva-analise-ia.json',JSON.stringify(aiConnectData(),null,2));break;case 'aiShare':{const text=JSON.stringify(aiConnectData(),null,2);const file=new File([text],'silva-analise-ia.json',{type:'application/json'});if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Agente Silva — análise de treino'})}catch(e){if(e.name!=='AbortError'){download(file.name,text);notify('Compartilhamento indisponível; arquivo exportado.')}}}else{download(file.name,text);notify('Arquivo exportado. Anexe manualmente no ChatGPT.')}break}case 'repBulkAll':await repBulkAdd(true);break;case 'repBulkAdd':await repBulkAdd();break;case 'repReverseFilter':view.repReverseQuery=read('repReverseQuery');render();break;case 'repReverseAdd':await repReverseAdd(arg);break;case 'repAuditExport':await repAuditExport();break;case 'repPreview':await repPreview();break;case 'repInstall':await repInstall();break;case 'repInstallAll':await repInstall(true);break;case 'visualPackExport':await visualPackExport();break;case 'visualPackReview':{const rows=await visualPackRead($('#visualPackFile')?.files?.[0]);const names=[...new Set(rows.map(r=>r.name))];if(!confirm('Instalar '+rows.length+' figuras autorizadas para '+names.length+' exercícios? Figuras existentes nas mesmas posições serão substituídas. Confira as variantes: '+names.slice(0,8).join('; ')+(names.length>8?' …':'')))return;await visualPackRestore(rows);render();notify('Pacote instalado: '+rows.length+' figuras.');break}case 'visualRemove':{if(!MASTER_EXERCISES.some(x=>x.id===arg)||!confirm('Remover as duas figuras locais deste exercício?'))return;const cache=await caches.open('silva-user-visual-v1');for(const phase of ['start','end'])await cache.delete(new URL('./visual-local/'+arg+'/'+phase+'.webp',location.href));render();break}case 'visualDictate':{const e=d?.exercises[i];if(!e)throw Error('Exercício indisponível');const t=SilvaVisual.parseDictation(read('dictate-'+i),C.units);if(!confirm('Adicionar série planejada: '+referenceText(t)+'? Confirme a realização separadamente.'))return;await edit(b=>{b.draft.exercises[i].sets.push({...t,warmup:false,done:false})});render();break}case 'intelReview':view.intelPending=null;{const p=SilvaIntel.parseBody(read('intelJson'),bodyFields,C.dateOK);if(B.body.some(x=>x.date===p.date))throw Error('Já existe avaliação nesta data.');view.intelPending=p;render();}break;case 'intelCancel':view.intelPending=null;render();break;case 'intelConfirm':{const p=view.intelPending;if(!p||!confirm('Salvar somente os valores revisados?'))return;await edit(b=>{if(b.body.some(x=>x.date===p.date))throw Error('Data duplicada');const r={...p,id:C.id('BODY')};b.body.push(r);audit(b,'Avaliação corporal',null,r,'Importação IA revisada pelo usuário')});view.intelPending=null;render();notify('Avaliação salva localmente.');break}case 'classicMode':view.classicMode=true;render();break;
 case 'continuousMode':await edit(b=>b.preferences.continuousFlow=true);view.classicMode=false;view.advanced=false;render();break;
 case 'newRoutine':view.newRoutine=true;view.routineEdit={id:C.id('ROT'),name:'',version:1,updatedAt:new Date().toISOString(),exercises:[],versions:[]};nav('Editar ficha');break;
 case 'flowRoutinePicker':openFlowPicker('flowRoutine');break;
@@ -230,7 +904,7 @@ document.addEventListener('pointermove',e=>{if(routineDrag?.pointerId!==e.pointe
 document.addEventListener('pointerup',e=>{if(routineDrag?.pointerId!==e.pointerId)return;const from=routineDrag.from,h=routineDropTarget(document.elementFromPoint(e.clientX,e.clientY));clearRoutineDrag();if(h)dropRoutine(from,Number(h.dataset.routineDrag))});
 document.addEventListener('pointercancel',e=>{if(routineDrag?.pointerId===e.pointerId)clearRoutineDrag()});
 document.addEventListener('lostpointercapture',e=>{if(routineDrag?.pointerId===e.pointerId)clearRoutineDrag()});
-document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t||t.disabled||!B||updateRequested)return;let a=t.dataset.action,g=t.dataset.go,arg=t.dataset.arg||'';if(!a&&!g)return;const origin=screen;const exclusive=['saveSession','saveBody','saveRecovery','saveCatalog','savePersonal','saveGoals','saveWeek','quickSave','reuse','restore','applyUpdate','checkpoint','correctSession','discardDraft','deleteSession','recoverSession','addMaster','inlineMaster','addCatalog','custom','confirmSet','active','nextExercise','previousExercise','fixIssue','startRoutine','saveRoutine','saveAsRoutine','archiveRoutine','pickRoutineExercise','toggleFavorite','saveExerciseRest','saveCombo','endRest','restSound','flowApply','flowConfirm','flowFinish','flowAddSet','flowRemoveSet','flowRepeat','flowUpdateRoutine','flowClassicExercise'].includes(a);if(exclusive&&pendingAction)return;if(exclusive)pendingAction=true;enqueue(async()=>{try{if(updateRequested||origin!==screen)return;if(g){if(g==='Meta semanal')view.weekGoal=B.goals.weekly;nav(g)}else{if(a==='goto'&&arg==='Meta semanal')view.weekGoal=B.goals.weekly;await action(a,arg)}}finally{if(exclusive)pendingAction=false}})});document.addEventListener('input',e=>{let t=e.target;if(updateRequested)return;if(t.id==='routineQuery'){view.routineQuery=t.value;view.routineLimit=20;if(['flowRoutine','flowWorkout'].includes(view.pickerMode)){$('#routinePickerRows').innerHTML=flowRows();return}const q=normalizeExercise(t.value),rows=B.catalog.filter(c=>!q||[c.name,c.number,c.type,...(c.aliases||[])].some(x=>normalizeExercise(x).includes(q)));$('#routinePickerRows').innerHTML=routinePickerRows(rows,masterMatches(q));return}if(t.dataset.routineEx&&view.routineEdit){const [i,k]=t.dataset.routineEx.split(':');view.routineEdit.exercises[Number(i)][k]=k==='restSeconds'?Number(t.value):t.value.slice(0,80);return}if(t.dataset.plan&&view.routineEdit){const [i,j,k]=t.dataset.plan.split(':');view.routineEdit.exercises[Number(i)].plan[Number(j)][k]=t.type==='checkbox'?t.checked:t.value;return}if(t.id==='libraryQuery'){view.libraryQuery=t.value;$('#libraryResults').innerHTML=libraryResults();return}if(t.id==='search'){view.query=t.value;view.inlineLimit=12;$('#results').innerHTML=searchResults();return}if(t.id==='catalogSearch'){view.query=t.value;let q=t.value.toLowerCase();$('#catalogRows').innerHTML=B.catalog.filter(c=>[c.name,c.number,...(c.aliases||[])].join(' ').toLowerCase().includes(q)).map(goCatalog).join('');return}if(!B?.draft)return;let val=t.type==='checkbox'?t.checked:t.value,active=view.active,draftId=B.draft.id,exercise=B.draft.exercises[active];if(t.dataset.flowSet){const [x,y,k]=t.dataset.flowSet.split(':'),identity=exerciseKey(B.draft.exercises[x]);enqueue(()=>edit(b=>{const e=b.draft?.exercises[x];if(b.draft?.id===draftId&&e&&exerciseKey(e)===identity&&e.sets[y]){e.sets[y][k]=val;e.sets[y].done=false}}));return}if(t.dataset.quick){let k=t.dataset.quick;enqueue(()=>edit(b=>{if(b.draft?.id!==draftId)return;let e=b.draft.exercises[active];if(!e||!exercise||exerciseKey(e)!==exerciseKey(exercise))return;let q=quickByExercise(b.draft,active);persistQuick(b.draft,active,{...q,[k]:val})}));return}if(t.dataset.set){let [i,k]=t.dataset.set.split(':');enqueue(()=>edit(b=>{if(b.draft?.id===draftId&&b.draft.exercises[active]&&exercise&&exerciseKey(b.draft.exercises[active])===exerciseKey(exercise)&&b.draft.exercises[active].sets[Number(i)]){const s=b.draft.exercises[active].sets[Number(i)];s[k]=val;s.done=false}}));return}let k={draftDate:'date',generalWarmup:'generalWarmup',draftNotes:'notes'}[t.id];if(k)enqueue(()=>edit(b=>{if(b.draft?.id===draftId)b.draft[k]=val}))});document.addEventListener('change',e=>{if(updateRequested)return;let t=e.target;if(['intelJsonFile','intelRoutineJsonFile'].includes(t.id)){const f=t.files?.[0],target=t.id.replace('File','');if(f)enqueue(async()=>{if(f.size>100000)throw Error('Arquivo acima de 100 KB');const raw=await f.text();const box=document.getElementById(target);if(box)box.value=raw});return}if(t.id==='catMaster'){const m=masterById(t.value);if(m){if(!view.catalogId||!read('catName').trim())$('#catName').value=m.name;$('#catGroup').value=m.group;$('#catType').value=m.equipment;$('#catAliases').value=[...new Set([...read('catAliases').split(',').map(x=>x.trim()).filter(Boolean),...m.aliases])].join(', ')}return}if(t.id==='flowGroup'||t.id==='flowType'){view[t.id]=t.value;view.routineLimit=20;render();return}if(t.id==='libraryGroup'){view.libraryGroup=t.value;$('#libraryResults').innerHTML=libraryResults();return}let m={periodDate:'date',groupFocus:'group',strengthName:'strengthName',strengthUnit:'unit',range:'range',bodyMetric:'bodyMetric',catalogFilter:'filter'}[t.id];if(m){view[m]=t.value;if(t.id==='periodDate'&&!C.dateOK(t.value)){view.date=today()}if(t.id==='catalogFilter')render();else render()}});$('#import').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>20*1024*1024){notify('Backup acima de 20 MB. A importação foi cancelada sem alterar a base.',true);return;}let mode=importMode;enqueue(async()=>{let incoming=C.validate(C.migrate(JSON.parse(await f.text())));if(mode==='restore'){if(!confirm('Substituir toda a base local? Exporte um backup antes.'))return;let old=C.clone(B);download('agente-silva-antes-restauracao.json',JSON.stringify(old,null,2));audit(incoming,'Restauração',{revision:old.revision},{revision:incoming.revision},'Substituição confirmada');await commit(incoming,{release:SILVA_RELEASE,at:new Date().toISOString(),data:old});recoveryPoints.preRestore=true;notify('Backup restaurado. Cópia anterior guardada localmente.')}else{let result=C.merge(B,incoming);if(!confirm(`Importar ${result.added} novos registros? ${result.duplicates} duplicados serão ignorados.`))return;audit(result.data,'Importação',null,{added:result.added,duplicates:result.duplicates},'Mesclagem validada');await commit(result.data);notify(`Importação concluída: ${result.added} novos, ${result.duplicates} duplicados ignorados.`)}nav('Treinar')})});
+document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t||t.disabled||!B||updateRequested)return;let a=t.dataset.action,g=t.dataset.go,arg=t.dataset.arg||'';if(!a&&!g)return;const origin=screen;const exclusive=['repInstallAll','saveSession','saveBody','saveRecovery','saveCatalog','savePersonal','saveGoals','saveWeek','quickSave','reuse','restore','applyUpdate','checkpoint','correctSession','discardDraft','deleteSession','recoverSession','addMaster','inlineMaster','addCatalog','custom','confirmSet','active','nextExercise','previousExercise','fixIssue','startRoutine','saveRoutine','saveAsRoutine','archiveRoutine','pickRoutineExercise','toggleFavorite','saveExerciseRest','saveCombo','endRest','restSound','flowApply','flowConfirm','flowFinish','flowAddSet','flowRemoveSet','flowRepeat','flowUpdateRoutine','flowClassicExercise'].includes(a);if(exclusive&&pendingAction)return;if(exclusive)pendingAction=true;enqueue(async()=>{try{if(updateRequested||origin!==screen)return;if(g){if(g==='Meta semanal')view.weekGoal=B.goals.weekly;nav(g)}else{if(a==='goto'&&arg==='Meta semanal')view.weekGoal=B.goals.weekly;await action(a,arg)}}finally{if(exclusive)pendingAction=false}})});document.addEventListener('input',e=>{let t=e.target;if(updateRequested)return;if(t.id==='routineQuery'){view.routineQuery=t.value;view.routineLimit=20;if(['flowRoutine','flowWorkout'].includes(view.pickerMode)){$('#routinePickerRows').innerHTML=flowRows();return}const q=normalizeExercise(t.value),rows=B.catalog.filter(c=>!q||[c.name,c.number,c.type,...(c.aliases||[])].some(x=>normalizeExercise(x).includes(q)));$('#routinePickerRows').innerHTML=routinePickerRows(rows,masterMatches(q));return}if(t.dataset.routineEx&&view.routineEdit){const [i,k]=t.dataset.routineEx.split(':');view.routineEdit.exercises[Number(i)][k]=k==='restSeconds'?Number(t.value):t.value.slice(0,80);return}if(t.dataset.plan&&view.routineEdit){const [i,j,k]=t.dataset.plan.split(':');view.routineEdit.exercises[Number(i)].plan[Number(j)][k]=t.type==='checkbox'?t.checked:t.value;return}if(t.id==='libraryQuery'){view.libraryQuery=t.value;$('#libraryResults').innerHTML=libraryResults();return}if(t.id==='search'){view.query=t.value;view.inlineLimit=12;$('#results').innerHTML=searchResults();return}if(t.id==='catalogSearch'){view.query=t.value;let q=t.value.toLowerCase();$('#catalogRows').innerHTML=B.catalog.filter(c=>[c.name,c.number,...(c.aliases||[])].join(' ').toLowerCase().includes(q)).map(goCatalog).join('');return}if(!B?.draft)return;let val=t.type==='checkbox'?t.checked:t.value,active=view.active,draftId=B.draft.id,exercise=B.draft.exercises[active];if(t.dataset.flowSet){const [x,y,k]=t.dataset.flowSet.split(':'),identity=exerciseKey(B.draft.exercises[x]);enqueue(()=>edit(b=>{const e=b.draft?.exercises[x];if(b.draft?.id===draftId&&e&&exerciseKey(e)===identity&&e.sets[y]){e.sets[y][k]=val;e.sets[y].done=false}}));return}if(t.dataset.quick){let k=t.dataset.quick;enqueue(()=>edit(b=>{if(b.draft?.id!==draftId)return;let e=b.draft.exercises[active];if(!e||!exercise||exerciseKey(e)!==exerciseKey(exercise))return;let q=quickByExercise(b.draft,active);persistQuick(b.draft,active,{...q,[k]:val})}));return}if(t.dataset.set){let [i,k]=t.dataset.set.split(':');enqueue(()=>edit(b=>{if(b.draft?.id===draftId&&b.draft.exercises[active]&&exercise&&exerciseKey(b.draft.exercises[active])===exerciseKey(exercise)&&b.draft.exercises[active].sets[Number(i)]){const s=b.draft.exercises[active].sets[Number(i)];s[k]=val;s.done=false}}));return}let k={draftDate:'date',generalWarmup:'generalWarmup',draftNotes:'notes'}[t.id];if(k)enqueue(()=>edit(b=>{if(b.draft?.id===draftId)b.draft[k]=val}))});document.addEventListener('change',e=>{if(updateRequested)return;let t=e.target;if(['intelJsonFile','intelRoutineJsonFile'].includes(t.id)){const f=t.files?.[0],target=t.id.replace('File','');if(f)enqueue(async()=>{if(f.size>100000)throw Error('Arquivo acima de 100 KB');const raw=await f.text();const box=document.getElementById(target);if(box)box.value=raw});return}if(t.id==='catMaster'){const m=masterById(t.value);if(m){if(!view.catalogId||!read('catName').trim())$('#catName').value=m.name;$('#catGroup').value=m.group;$('#catType').value=m.equipment;$('#catAliases').value=[...new Set([...read('catAliases').split(',').map(x=>x.trim()).filter(Boolean),...m.aliases])].join(', ')}return}if(t.id==='flowGroup'||t.id==='flowType'){view[t.id]=t.value;view.routineLimit=20;render();return}if(t.id==='libraryGroup'){view.libraryGroup=t.value;$('#libraryResults').innerHTML=libraryResults();return}let m={periodDate:'date',groupFocus:'group',strengthName:'strengthName',strengthUnit:'unit',range:'range',bodyMetric:'bodyMetric',catalogFilter:'filter'}[t.id];if(m){view[m]=t.value;if(t.id==='periodDate'&&!C.dateOK(t.value)){view.date=today()}if(t.id==='catalogFilter')render();else render()}});$('#import').addEventListener('change',e=>{let f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>20*1024*1024){notify('Backup acima de 20 MB. A importação foi cancelada sem alterar a base.',true);return;}let mode=importMode;enqueue(async()=>{let incoming=C.validate(C.migrate(JSON.parse(await f.text())));if(mode==='restore'){if(!confirm('Substituir toda a base local? Exporte um backup antes.'))return;let old=C.clone(B);download('agente-silva-antes-restauracao.json',JSON.stringify(old,null,2));audit(incoming,'Restauração',{revision:old.revision},{revision:incoming.revision},'Substituição confirmada');await commit(incoming,{release:SILVA_RELEASE,at:new Date().toISOString(),data:old});recoveryPoints.preRestore=true;notify('Backup restaurado. Cópia anterior guardada localmente.')}else{let result=C.merge(B,incoming);if(!confirm(`Importar ${result.added} novos registros? ${result.duplicates} duplicados serão ignorados.`))return;audit(result.data,'Importação',null,{added:result.added,duplicates:result.duplicates},'Mesclagem validada');await commit(result.data);notify(`Importação concluída: ${result.added} novos, ${result.duplicates} duplicados ignorados.`)}nav('Treinar')})});
 // Release management: no schema migration in 8.1; the main record is unchanged.
 let updateRegistration=null, updateMessage='Verifique quando estiver conectado.', updateRequested=false;
 function updatePage(){const waiting=!!updateRegistration?.waiting;return `<h2>Atualizações</h2>${card(`<small>Versão em uso</small><span class="value">${SILVA_RELEASE}</span><p>${esc(updateMessage)}</p>${B.draft?'<p class="accent">Treino em andamento. Finalize ou descarte o rascunho antes de aplicar uma atualização.</p>':''}${updateRegistration&&navigator.onLine?btn('Verificar atualização','checkUpdate','full'):'<p class="muted">Conecte-se à internet e abra novamente esta tela para verificar atualizações.</p>'}${waiting&&!B.draft?btn('Atualizar com proteção','applyUpdate','primary full'):''}`)}${card('<h3>Proteção do histórico</h3><p>O aplicativo guarda uma cópia local validada antes de uma atualização solicitada aqui. Exporte também um backup para o iCloud antes de atualizar.</p>'+btn('Exportar backup atual','backup','full')+(recoveryPoints.preUpdate?btn('Exportar ponto pré-atualização','exportUpdatePoint','full'):'')+'<p class="muted">A cópia local não substitui o backup externo. Não desinstale o aplicativo nem limpe seus dados.</p>')}${card('<details><summary>Informações da versão</summary><p>Local-first · Sem serviços externos em tempo de execução.</p><p>Os testes técnicos são registrados no repositório. A validação visual no iPhone depende do uso real.</p></details>')}`;}

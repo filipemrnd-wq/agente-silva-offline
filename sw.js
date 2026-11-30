@@ -1,16 +1,16 @@
 'use strict';
-const RELEASE='10.4.0', CACHE='silva-offline-'+RELEASE;
-const FILES=['./','./index.html','./style.css','./core.js','./intelligence.js','./visual-connect.js','./app.js','./manifest.webmanifest','./849E9828-7801-4DA1-9517-59FC83E50C22.png'];
+const RELEASE='10.4.0', BUILD=RELEASE+'-r2', CACHE='silva-offline-'+BUILD;
+const FILES=['./','./index.html','./style.css','./core.js','./intelligence.js','./visual-connect.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./849E9828-7801-4DA1-9517-59FC83E50C22.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const responses=await Promise.all(FILES.map(async path=>{
     const request=new Request(new URL(path,self.registration.scope),{cache:'reload'});
     const response=await fetch(request);
     if(!response.ok) throw Error('Incomplete release: '+path);
     if(path==='./'||path==='./index.html'){
-      if(!(await response.clone().text()).includes('name="silva-release" content="'+RELEASE+'"'))throw Error('HTML release mismatch');
+      if(!(await response.clone().text()).includes('name="silva-build" content="'+BUILD+'"'))throw Error('HTML release mismatch');
     }
     if(path==='./core.js'&&!(await response.clone().text()).includes('function reliabilityCheck('))throw Error('Core release mismatch');
-    if(path==='./app.js'&&!(await response.clone().text()).includes("const SILVA_RELEASE='"+RELEASE+"'"))throw Error('JS release mismatch');
+    if(path==='./app.js'&&!(await response.clone().text()).includes('// silva-build: '+BUILD+'\n'))throw Error('JS release mismatch');
     return [request,response];
   }));
   const cache=await caches.open(CACHE);
