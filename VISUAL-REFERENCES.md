@@ -9,3 +9,5 @@ RC3: batch import/export of authorized WebP images in silva-visual-pack-v1 JSON;
 RC4: direct opt-in acquisition from official exercise-dataset.com, exact normalized English alias or slug matching, ambiguity exclusion, explicit variant review, credential-free image fetch and local CacheStorage installation. No catalog or image redistribution from this repository. External CORS and actual downloads need real browser validation. Do not redistribute exported third-party visual packs.
 
 RC5: mandatory live browser test against the official catalog and bench press asset, reports exact mapped exercise/figure counts, then verifies real offline rendering. External source unavailability blocks the test, not existing local training.
+
+RC6: hydrate installed visual references from cached Blob object URLs rather than requesting the same virtual URL through the browser HTTP image cache; revoke detached image URLs. Require official image offline rendering after reload as well. RC5 live evidence: 708 source entries, 111 exact matches, 216 candidate figures, two official 512px images downloaded; RC5 failed the final offline rendering assertion.
