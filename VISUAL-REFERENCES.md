@@ -23,3 +23,5 @@ RC10: mandatory full reverse candidate installation test reports actual successe
 RC11: full-scale RC10 approved (598 unique imported masters, zero failed, 16,545,594 bytes, offline reload). RC11 adds complete backup snapshot/restore test in a fresh offline browser context, exact metadata and image equality, plus rollback of metadata on ordinary image-cache failure. Technical variant review, Portuguese localization and manual visual inspection are still pending.
 
 RC12: search precedes collapsed administration; exercise title and metadata separated, aliases collapsed, empty image frames suppressed, cached professional/local images take precedence over schematic. Browser assertions added. Fresh screenshots and qualitative validation still required; translation and semantic deduplication remain pending.
+
+RC13: compact library card, figure-first expansion, alternative names nested, no redundant unavailable schematic label when local figure exists, improved contrast and subordinate controls. Added real-browser hierarchy assertion. Portuguese translation and semantic review remain open; no publication.
