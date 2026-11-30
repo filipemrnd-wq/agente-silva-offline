@@ -1,5 +1,5 @@
 'use strict';
-const RELEASE='8.7.0', CACHE='silva-offline-'+RELEASE;
+const RELEASE='8.8.0', CACHE='silva-offline-'+RELEASE;
 const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const responses=await Promise.all(FILES.map(async path=>{
@@ -9,6 +9,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
     if(path==='./'||path==='./index.html'){
       if(!(await response.clone().text()).includes('name="silva-release" content="'+RELEASE+'"'))throw Error('HTML release mismatch');
     }
+    if(path==='./core.js'&&!(await response.clone().text()).includes('function reliabilityCheck('))throw Error('Core release mismatch');
     if(path==='./app.js'&&!(await response.clone().text()).includes("const SILVA_RELEASE='"+RELEASE+"'"))throw Error('JS release mismatch');
     return [request,response];
   }));
