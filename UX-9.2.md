@@ -1,3 +1,7 @@
 # 9.2 Zero Friction — acceptance
 
 Implemented P0/P1 changes in draft release. Explicit set confirmation for draft rows; old ambiguous draft sets require user review; confirmed historical sessions are not migrated or rewritten. Preserve existing backup schema and equipment identity. Browser test at 390x844 exercises offline, active exercise restoration, confirmed/planned states and prior regressions. Static checks 20/20; integrated results pending. Interaction targets: add found exercise 1 click, confirm populated series 1 click, resume 1 click, consult reference/settings 0 clicks. Not a measured full 18-series journey yet. No iPhone test or final score claimed. Require iPhone installed PWA validation, keyboard, VoiceOver, touch targets and complete real workout before final homologation. No runtime dependencies, no paid services.
+
+## Extended journey
+
+Run 46457267869 passed the original integration suite. The new test is pending execution. It measures trusted button click events using sessionStorage, counts field fills separately, compares prior sessions and non-training data byte-for-byte, verifies all 18 sets exactly, and reloads offline twice. Expected 36 clicks including one resumption, 35 without interruption; the original 34-click target omitted the explicit transition from planning to execution. The one-click gap must be reported, not disguised. No iPhone approval or final score inferred.
