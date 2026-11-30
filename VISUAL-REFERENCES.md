@@ -33,3 +33,5 @@ RC15: non-destructive catalog audit with source identity, partial Portuguese ali
 RC16: source-schema diagnostic from live official data in CI to identify the actual muscle taxonomy before changing classification. No anatomy inferred from unknown fields.
 
 RC17: map verified anatomical primary-muscle identifiers to existing Silva groups; preserve Others for cardio, stretching and unsupported muscle groups; report all residual entries and distribution. This is a taxonomy mapping, not individual anatomical validation. Existing imported metadata is unchanged; migration of previously installed candidate catalogs and translations remain pending.
+
+RC18: separate activity type, primary/secondary muscle groups and source anatomical identifiers; multi-group library search and expanded filters without changing core training groups. Online metadata refresh preserves existing master IDs, gym and historical sessions. Test measures actual coverage and migration. Full Portuguese localization and individual equivalence review remain pending.
