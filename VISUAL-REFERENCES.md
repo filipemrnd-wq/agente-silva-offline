@@ -31,3 +31,5 @@ RC14: scoped compact mobile library header and search, fixed navigation spacing,
 RC15: non-destructive catalog audit with source identity, partial Portuguese alias status, unverified group classification and possible duplicate suggestions. Exportable JSON. Similarity is a heuristic, not a merge instruction. Complete translations and anatomical review remain pending.
 
 RC16: source-schema diagnostic from live official data in CI to identify the actual muscle taxonomy before changing classification. No anatomy inferred from unknown fields.
+
+RC17: map verified anatomical primary-muscle identifiers to existing Silva groups; preserve Others for cardio, stretching and unsupported muscle groups; report all residual entries and distribution. This is a taxonomy mapping, not individual anatomical validation. Existing imported metadata is unchanged; migration of previously installed candidate catalogs and translations remain pending.
