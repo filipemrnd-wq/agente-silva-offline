@@ -29,3 +29,5 @@ RC13: compact library card, figure-first expansion, alternative names nested, no
 RC14: scoped compact mobile library header and search, fixed navigation spacing, minimum touch targets and expanded Portuguese search synonyms. Original RepDB labels preserved; this is not a complete translation or technical variant review. New layout assertions require fresh CI and screenshot inspection.
 
 RC15: non-destructive catalog audit with source identity, partial Portuguese alias status, unverified group classification and possible duplicate suggestions. Exportable JSON. Similarity is a heuristic, not a merge instruction. Complete translations and anatomical review remain pending.
+
+RC16: source-schema diagnostic from live official data in CI to identify the actual muscle taxonomy before changing classification. No anatomy inferred from unknown fields.
