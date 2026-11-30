@@ -39,3 +39,5 @@ RC18: separate activity type, primary/secondary muscle groups and source anatomi
 RC19: keep audit coverage invariant before and after importing all 598 candidates; exclude imported masters from forward matching; expose all source names and Spanish references and duplicate-review candidates in CI evidence. No records deleted or merged. Localization and semantic review still pending.
 
 RC20: explicit Brazilian Portuguese display names for first 50 source IDs, preserving original names and IDs. Search supports both names. Translation proposals require professional review; remaining 548 not fully localized.
+
+RC21: ChatGPT terminology review of 150 additional source names against English and Spanish references; 200 localized display labels total. Ambiguous specialized lifts retain original terminology; no claim of independent biomechanical validation.
