@@ -27,3 +27,5 @@ RC12: search precedes collapsed administration; exercise title and metadata sepa
 RC13: compact library card, figure-first expansion, alternative names nested, no redundant unavailable schematic label when local figure exists, improved contrast and subordinate controls. Added real-browser hierarchy assertion. Portuguese translation and semantic review remain open; no publication.
 
 RC14: scoped compact mobile library header and search, fixed navigation spacing, minimum touch targets and expanded Portuguese search synonyms. Original RepDB labels preserved; this is not a complete translation or technical variant review. New layout assertions require fresh CI and screenshot inspection.
+
+RC15: non-destructive catalog audit with source identity, partial Portuguese alias status, unverified group classification and possible duplicate suggestions. Exportable JSON. Similarity is a heuristic, not a merge instruction. Complete translations and anatomical review remain pending.
