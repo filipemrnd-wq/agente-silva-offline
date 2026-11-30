@@ -1,6 +1,6 @@
 'use strict';
-const RELEASE='10.2.0', CACHE='silva-offline-'+RELEASE;
-const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const RELEASE='10.2.1', CACHE='silva-offline-'+RELEASE;
+const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./849E9828-7801-4DA1-9517-59FC83E50C22.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const responses=await Promise.all(FILES.map(async path=>{
     const request=new Request(new URL(path,self.registration.scope),{cache:'reload'});
