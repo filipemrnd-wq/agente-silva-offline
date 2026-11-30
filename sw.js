@@ -1,1 +1,33 @@
-const CACHE='silva-offline-8.0.0';const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('silva-offline-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(caches.open(CACHE).then(async c=>{let r=await c.match(e.request);if(r)return r;try{return await fetch(e.request)}catch(err){if(e.request.mode==='navigate')return c.match('./index.html');throw err}}))});
+'use strict';
+const RELEASE='8.1.0', CACHE='silva-offline-'+RELEASE;
+const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const responses=await Promise.all(FILES.map(async path=>{
+    const request=new Request(new URL(path,self.registration.scope),{cache:'reload'});
+    const response=await fetch(request);
+    if(!response.ok) throw Error('Incomplete release: '+path);
+    if(path==='./'||path==='./index.html'){
+      if(!(await response.clone().text()).includes('name="silva-release" content="'+RELEASE+'"'))throw Error('HTML release mismatch');
+    }
+    if(path==='./app.js'&&!(await response.clone().text()).includes("const SILVA_RELEASE='"+RELEASE+"'"))throw Error('JS release mismatch');
+    return [request,response];
+  }));
+  const cache=await caches.open(CACHE);
+  try{await Promise.all(responses.map(([request,response])=>cache.put(request,response)));}catch(e){await caches.delete(CACHE);throw e;}
+  // Do not take over open clients automatically. Existing windows can keep training.
+})()));
+self.addEventListener('message',event=>{
+  if(event.data?.type==='SILVA_ACTIVATE'&&event.data.release===RELEASE)event.waitUntil(self.skipWaiting());
+  if(event.data?.type==='SILVA_VERSION')event.ports[0]?.postMessage(RELEASE);
+});
+// Retain the previous cache; application data is never accessed by this worker.
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  if(event.request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    if(event.request.mode==='navigate')return (await cache.match(new URL('./index.html',self.registration.scope)))||fetch(event.request);
+    return (await cache.match(event.request))||fetch(event.request);
+  })());
+});
