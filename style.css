@@ -106,3 +106,19 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 
 /* RC14: focused mobile library, no global layout changes */
 .library-screen main{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:calc(110px + env(safe-area-inset-bottom))}.library-screen header{padding-bottom:9px;margin-bottom:9px}.library-screen header h1{font-size:24px}.library-screen header small{display:none}.library-heading h2{font-size:23px;margin:6px 0 3px}.library-screen #libraryQuery,.library-screen #libraryGroup{min-height:44px}.library-screen label{margin:6px 0 3px}.library-screen .library-management{padding:0 12px;margin:8px 0}.library-screen .library-management>summary{min-height:44px;display:flex;align-items:center;font-size:13px}.library-screen #libraryResults>p{font-size:12px;margin:4px 0}.library-screen .library-exercise{margin:6px 0;scroll-margin-bottom:110px}.library-screen .library-exercise .visual-context{scroll-margin-bottom:110px}.library-screen .library-exercise button{min-height:44px}.library-screen .visual-frames{gap:6px}.library-screen .visual-frames figure{border-radius:8px}.library-screen .visual-local-img{display:block}.large.library-screen button,.large.library-screen input,.large.library-screen select{min-height:58px}
+
+.exercise-choice{margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #454545;min-width:0}
+.exercise-preview{display:grid;gap:4px;min-width:0}
+.exercise-preview .visual-local{margin:0}
+.exercise-preview .visual-frames{width:min(100%,260px)}
+.exercise-preview .visual-frames img,.exercise-preview .visual-frames svg{width:100%;height:112px;object-fit:contain}
+.exercise-choice .visual-schematic .visual-frames{grid-template-columns:minmax(0,125px)}
+.exercise-preview .visual-credit{margin:2px 0}
+.exercise-preview .visual-local:not(.has-visual) .visual-credit{display:none}
+.visual-download button[hidden]{display:none}
+.visual-download button{min-height:44px;margin:4px 0;font-size:.85rem}
+.visual-download-status:empty{display:none}
+.visual-download-status{display:block;color:var(--muted,#ccc)}
+.exercise-choice .intel-photo{max-height:112px;width:auto;object-fit:contain}
+.exercise-preview .visual-schematic{order:-1}
+.library-exercise:has(.visual-local.has-visual) .library-schematic-note{display:none}
