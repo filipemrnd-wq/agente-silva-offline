@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Prepare exact baseline for visual evidence
         run: |
-          git fetch --depth=1 origin 85f0b37be595ddf542fe1f75bba806e0068e533b
+          git fetch --depth=1 origin 154176668067796a87bba30dc8883ea3d76fa638
           mkdir -p /tmp/silva-baseline
           git archive FETCH_HEAD | tar -x -C /tmp/silva-baseline
       - name: Install test-only browser tooling
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.2-before-after
+          name: silva-10.4-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
