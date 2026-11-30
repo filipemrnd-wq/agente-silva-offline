@@ -97,3 +97,6 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .visual-local-img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px}.visual-local a{color:#ffbf8e;font-size:12px}.visual-local input{max-width:100%}.visual-local{margin:8px 0}.visual-local-img:not([src]){display:none}
 
 .visual-local-img[hidden]{display:none!important}
+
+/* 10.4 RC12 — library hierarchy and image-first reference */
+.library-name{display:block;font-size:1.08rem;line-height:1.35;margin-bottom:.35rem}.library-meta{display:block;color:var(--muted,#aaa);margin-bottom:.65rem}.library-exercise{display:grid;gap:.65rem}.library-aliases{font-size:.85rem;color:var(--muted,#aaa)}.library-aliases p{overflow-wrap:anywhere}.library-management{margin:.8rem 0}.library-management>summary{font-weight:650}.visual-local figure[hidden],.visual-schematic[hidden],.visual-empty[hidden]{display:none!important}.visual-local .visual-frames:has(figure[hidden]){grid-template-columns:1fr}.visual-local img{width:100%;object-fit:contain}.visual-local:not(.has-visual) .visual-frames{display:none}.visual-local .visual-empty{display:block;margin:.4rem 0}
