@@ -41,3 +41,5 @@ RC19: keep audit coverage invariant before and after importing all 598 candidate
 RC20: explicit Brazilian Portuguese display names for first 50 source IDs, preserving original names and IDs. Search supports both names. Translation proposals require professional review; remaining 548 not fully localized.
 
 RC21: ChatGPT terminology review of 150 additional source names against English and Spanish references; 200 localized display labels total. Ambiguous specialized lifts retain original terminology; no claim of independent biomechanical validation.
+
+RC22: review and localization of 150 more English/Spanish source names (350 total). Specialized terms retained when useful for variant identification. Terminology review by ChatGPT, not independent anatomical certification.
