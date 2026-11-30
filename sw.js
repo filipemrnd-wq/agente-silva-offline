@@ -1,5 +1,5 @@
 'use strict';
-const RELEASE='9.2.0', CACHE='silva-offline-'+RELEASE;
+const RELEASE='9.3.0', CACHE='silva-offline-'+RELEASE;
 const FILES=['./','./index.html','./style.css','./core.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const responses=await Promise.all(FILES.map(async path=>{
