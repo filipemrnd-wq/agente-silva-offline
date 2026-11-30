@@ -15,3 +15,5 @@ RC6: hydrate installed visual references from cached Blob object URLs rather tha
 RC7: reverse discovery and individually reviewed universal-library import with local figures. Existing master IDs unchanged. Bulk import, semantic deduplication, Portuguese translation at scale, startup restore and combined backup remain pending.
 
 RC8: exclude source IDs already matched forward, batch selection/download for up to 30 visible candidates per search, stable hashed IDs with collision rejection, partial-progress persistence and startup restoration. Original names retained; Portuguese keyword aliases are provisional, not certified translations. Batch install and semantic duplicates still require further evidence; combined backup remains pending.
+
+RC9: single-action reverse acquisition, ID collision handling, expanded metadata in visual backup; use unique source IDs in catalog coverage assertion. Real two-entry acquisition and reload test. Full-scale acquisition, technical variant review, integrated restore failure recovery and Portuguese translation remain pending. Personal backups only; no redistribution.
