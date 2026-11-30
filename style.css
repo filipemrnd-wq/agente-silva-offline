@@ -65,3 +65,5 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .internal-screen input:not([type=checkbox]),.internal-screen select,.internal-screen textarea{font-size:16px}.internal-screen .check{min-height:44px}.internal-screen .quick-training .internal-heading{margin:0;flex:1}.internal-screen .quick-training .internal-heading h2{font-size:21px}.internal-screen .quick-training .internal-heading .panel-icon{width:36px;height:36px}.internal-screen .quick-training .internal-heading .eyebrow{display:none}
 .focus-mode .internal-heading>.panel-icon{background:#292929}.focus-mode .empty-state{border-style:solid}.focus-mode .internal-heading .eyebrow{letter-spacing:.6px}
 @media(max-width:360px){.internal-heading{gap:8px}.internal-heading>.panel-icon{width:40px;height:40px}.history-entry,.setting-row{gap:8px;padding:10px}.setting-switch{padding:6px}.internal-screen .quick-training .internal-heading .panel-icon{display:none}}
+
+.destructive{color:#fca5a5;border-color:#a54a4a;background:transparent}.destructive:active{background:#542525}.trash-entry{padding:10px 0;border-top:1px solid #444}
