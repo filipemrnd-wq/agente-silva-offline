@@ -26,6 +26,7 @@ self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(event.request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
+  if(/^visual-local\/EX-\d{4}\/(start|end)\.webp$/.test(url.href.slice(self.registration.scope.length))){event.respondWith((async()=>{const cache=await caches.open('silva-user-visual-v1');return (await cache.match(event.request))||new Response('',{status:404})})());return;}
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     if(event.request.mode==='navigate')return (await cache.match(new URL('./index.html',self.registration.scope)))||fetch(event.request);
