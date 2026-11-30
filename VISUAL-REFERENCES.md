@@ -11,3 +11,5 @@ RC4: direct opt-in acquisition from official exercise-dataset.com, exact normali
 RC5: mandatory live browser test against the official catalog and bench press asset, reports exact mapped exercise/figure counts, then verifies real offline rendering. External source unavailability blocks the test, not existing local training.
 
 RC6: hydrate installed visual references from cached Blob object URLs rather than requesting the same virtual URL through the browser HTTP image cache; revoke detached image URLs. Require official image offline rendering after reload as well. RC5 live evidence: 708 source entries, 111 exact matches, 216 candidate figures, two official 512px images downloaded; RC5 failed the final offline rendering assertion.
+
+RC7: reverse discovery and individually reviewed universal-library import with local figures. Existing master IDs unchanged. Bulk import, semantic deduplication, Portuguese translation at scale, startup restore and combined backup remain pending.
