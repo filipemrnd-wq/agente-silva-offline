@@ -25,3 +25,5 @@ RC11: full-scale RC10 approved (598 unique imported masters, zero failed, 16,545
 RC12: search precedes collapsed administration; exercise title and metadata separated, aliases collapsed, empty image frames suppressed, cached professional/local images take precedence over schematic. Browser assertions added. Fresh screenshots and qualitative validation still required; translation and semantic deduplication remain pending.
 
 RC13: compact library card, figure-first expansion, alternative names nested, no redundant unavailable schematic label when local figure exists, improved contrast and subordinate controls. Added real-browser hierarchy assertion. Portuguese translation and semantic review remain open; no publication.
+
+RC14: scoped compact mobile library header and search, fixed navigation spacing, minimum touch targets and expanded Portuguese search synonyms. Original RepDB labels preserved; this is not a complete translation or technical variant review. New layout assertions require fresh CI and screenshot inspection.
