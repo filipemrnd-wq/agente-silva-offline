@@ -67,3 +67,24 @@ O lote dos exercícios originais oferece imagens para 246 entradas. A expansão 
 - Links da RepDB continuam sujeitos à licença de dados e são baixados no navegador com atribuição. [Licença RepDB](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md)
 - As fotografias do Free Exercise DB são baixadas da revisão fixada no código e convertidas localmente para WebP. [Fonte e licença Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5)
 - O wger oferece imagens com licença Creative Commons e autoria registrada por arquivo. [Créditos das figuras wger](figuras/wger/README.md)
+
+## Figuras incluídas na 10.4.3
+
+A atualização inclui 131 arquivos para os 69 exercícios originais que ainda
+estavam sem figura. São 84 esquemas próprios para 42 exercícios e 47 referências
+de acervos para 27 exercícios. Os arquivos são instalados pelo service worker
+com a atualização e aparecem na biblioteca e na seleção de exercícios, inclusive
+offline. Se houver imagem local para a mesma posição, ela tem prioridade.
+Uma vista única recebe a legenda “Referência”.
+
+Os 246 outros exercícios originais com figuras e os 598 exercícios adicionais
+continuam com seus respectivos fluxos de instalação. O leg press
+45 graus (EX-0178) já tinha um esquema local. Com os lotes instalados,
+as 914 entradas oferecem alguma referência visual. A contagem inclui esquemas
+e vistas únicas. [Auditoria das 69 novas referências](figuras/biblioteca-10.4.3.csv)
+
+- Esquemas Silva. Ilustrações preparadas para o projeto. Os desenhos de aparelhos representam a geometria da variante. [Referência do leg press vertical](https://bodysolid.com/content/PVLP156X.pdf)
+- Open Exercise Illustrations / hitmanrepo. Ilustrações geradas por IA, publicadas sob CC0 1.0. Foram redimensionadas quando necessário e codificadas em WebP. [Acervo na revisão utilizada](https://github.com/hitmanrepo/open-exercise-illustrations/tree/2786aefa4b36a08faeca8114e0d1eb0af3ef6732) · [Licença CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Open Exercise Art / Alex Mollard. Ilustrações geradas por IA e revisadas pelo acervo, com inspiração visual de Everkinetic (Greg Priday) e Workout Guide (Bryl Lim). Foram redimensionadas quando necessário e convertidas para WebP sob a mesma licença. [Créditos originais](https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/ATTRIBUTION.md) · [Licença CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Everkinetic / Greg Priday. Ilustrações redimensionadas quando necessário e convertidas para WebP sob a mesma licença. [Acervo na revisão utilizada](https://github.com/everkinetic/data/tree/6f3ce86eb79b17e7bbaf588b7960149725bc8fc7) · [Licença CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Free Exercise DB / yuhonas, a partir de `wrkout/exercises.json` (Ollie Jennings). Fotografias redimensionadas e convertidas para WebP. [Declaração de domínio público do acervo](https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/README.md) · [Unlicense](https://unlicense.org/)
