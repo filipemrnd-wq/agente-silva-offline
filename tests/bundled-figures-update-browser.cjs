@@ -7,7 +7,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const previousRelease = process.env.SILVA_PREVIOUS_RELEASE || '10.4.3';
-const release = '10.5.0';
+const candidateHtml = require('node:fs').readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const release = candidateHtml.match(/name="silva-release" content="(\d+\.\d+\.\d+)"/)[1];
 
 const python = `
 import sys

@@ -21,6 +21,9 @@ jobs:
           git fetch --depth=1 origin 4a40a675ceef3a9c17d439d3a6186213c3b79b9c
           mkdir -p /tmp/silva-10.4.4
           git archive FETCH_HEAD | tar -x -C /tmp/silva-10.4.4
+          git fetch --depth=1 origin 02a5e3e1bad7a7387f396d157117ea7f33c9dd20
+          mkdir -p /tmp/silva-10.5
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-10.5
       - name: Install test-only browser tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -35,6 +38,8 @@ jobs:
           node tests/bundled-figures-browser.cjs
           node tests/bundled-figures-update-browser.cjs
           SILVA_PREVIOUS_RELEASE=10.4.4 SILVA_BASELINE=/tmp/silva-10.4.4 node tests/bundled-figures-update-browser.cjs
+          SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
+          node tests/quality-browser.cjs
           node tests/smart-training-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
@@ -69,6 +74,7 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/quality-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

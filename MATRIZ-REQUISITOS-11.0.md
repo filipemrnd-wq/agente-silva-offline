@@ -1,0 +1,10 @@
+# Matriz de requisitos do Agente Silva 11.0
+
+| Fase | Requisitos | Critério de saída |
+| --- | --- | --- |
+| 10.5.1 | Auditar funcionalidades, identidade dos exercícios, acessibilidade e redundâncias. Corrigir inconsistências entre figuras de seleção e execução. Revisar cronômetros, persistência, barra inferior, teclado e áreas seguras. Medir produtividade e desempenho. Testar em Chromium e WebKit. | Nenhuma regressão crítica conhecida. |
+| 10.6 | Modo foco, fluxo contínuo compacto, recolhimento dos exercícios concluídos e navegação rápida. Últimas três sessões e comparação de cargas metodologicamente equivalentes. Edição rápida, desfazer confirmação, Screen Wake Lock opcional e resumo visual pós-treino. | Redução comprovada de fricção e preservação de funcionalidades. |
+| 10.7 | Editor visual com miniaturas, edição contextual, operações coletivas, reordenação, replicação de séries, duplicação, versionamento, recuperação, agenda semanal voluntária e importação estruturada com revisão. | Montagem e edição mais eficientes com histórico preservado. |
+| 10.8 | Academia digital com biblioteca universal, cadastro simplificado, fotos reais, regulagens individuais, busca por número, nome e equipamento, vínculos confiáveis, cobertura de figuras e auditoria de vínculos e duplicidades. | Associação correta e preservação do histórico. |
+| 10.9 | Central unificada, comparação semanal, mensal, trimestral e anual, força comparável, distribuição muscular, volume por unidade compatível, consistência, metas, recuperação autorrelatada, composição corporal, relatórios e compartilhamento voluntário. | Indicadores rastreáveis, consistentes e baseados em registros reais. |
+| 11.0 | Navegação Hoje, Treinar, Evolução, Academia e Perfil. Eliminar redundâncias, unificar o design system, otimizar desempenho e acessibilidade, inspecionar comparativos reais e homologar cumulativamente a atualização protegida. | Todos os critérios técnicos e de experiência do roadmap. Publicação condicionada à aprovação final. |
