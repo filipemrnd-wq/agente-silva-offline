@@ -22,7 +22,7 @@ const { join } = require('node:path');
     await result.getByRole('img', { name: 'Posição inicial esquemática' }).waitFor({ timeout: 5000 });
     await result.getByRole('img', { name: 'Posição final esquemática' }).waitFor({ timeout: 5000 });
     const catalogUrl = 'https://exercise-dataset.com/exercises.json';
-    const download = result.getByRole('button', { name: 'Baixar figuras RepDB' });
+    const download = result.getByRole('button', { name: 'Baixar figuras' });
     await context.route(catalogUrl, route => route.abort('connectionfailed'));
     await download.click();
     await result.getByText('Não foi possível baixar. Verifique a conexão e tente novamente.').waitFor();

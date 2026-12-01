@@ -1,5 +1,5 @@
-// silva-build: 10.4.1-r1
-'use strict';const SILVA_RELEASE='10.4.1';const C=Silva,$=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=x=>x?x.split('-').reverse().join('/'):'—',num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3}),today=()=>C.localDate(),btn=(label,action,cls='',arg='')=>`<button class="${cls}" data-action="${action}" data-arg="${esc(arg)}">${esc(label)}</button>`,go=(name,desc='')=>`<button class="listbtn" data-go="${esc(name)}"><div>${esc(name)}<small>${esc(desc)}</small></div>›</button>`,opt=(items,val)=>items.map(i=>`<option${i===val?' selected':''}>${esc(i)}</option>`).join(''),field=(label,key,val='',type='text',attrs='')=>`<label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(val)}" ${attrs}>`,card=x=>`<div class="card">${x}</div>`,tile=(n,v)=>`<div class="tile"><small>${esc(n)}</small><span class="value">${esc(v)}</span></div>`,bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,read=k=>$('#'+k)?.value??'',numeric=k=>read(k).trim()===''?null:Number(read(k).replace(',','.'));let db,B,screen='Treinar',busy=false,view={period:'Semana',date:today(),metric:'Exercícios',group:'Todos',strengthName:'',unit:'',range:'Todas',query:'',filter:'Planejados',active:0,bodyMetric:'weight',recordId:'',catalogId:''};const notify=(msg,error=false)=>{$('#status').innerHTML=`<div class="notice ${error?'error':''}">${esc(msg)}</div>`};function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('agente-silva-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function get(){return new Promise((res,rej)=>{let t=db.transaction('state'),r=t.objectStore('state').get('main');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function put(b,expected,recovery=null){return new Promise((res,rej)=>{let t=db.transaction('state','readwrite'),s=t.objectStore('state'),r=s.get('main');r.onsuccess=()=>{if((r.result?.revision??0)!==expected){t.abort();return}if(recovery)s.put(recovery,'preRestore');s.put(b,'main')};t.oncomplete=()=>res();t.onabort=()=>rej(Error('Não foi possível salvar. Outra janela pode ter alterado a base. Reabra a aplicação.'));t.onerror=()=>rej(t.error)})}async function commit(next,recovery=null){C.validate(next);const old=B.revision;next.revision=Math.max(next.revision,old+1);await put(next,old,recovery);B=next}async function edit(fn){let n=C.clone(B);fn(n);await commit(n)}function audit(b,type,before,after,reason){b.audit.push({id:C.id('AUD'),at:new Date().toISOString(),type,before,after,reason})}function nav(name){screen=name;view.recordId='';render();if(['Meus dados','Atualizações'].includes(name))refreshRecoveryPoints().catch(()=>{});window.scrollTo(0,0)}function latest(list){return list.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}function selectedSessions(){return C.filter(B,view.date,view.period)}function periodUI(){return `<div class="grid">${['Semana','Mês','Total'].map(p=>btn(p,'period',view.period===p?'active':'',p)).join('')}</div>${view.period==='Total'?'':field('Data de referência','periodDate',view.date,'date')}<p class="muted">${C.bounds(view.date,view.period).map(fmt).join(' a ').replace('31/12/9999','hoje')}</p>`}function ring(p,label){return `<svg class="ring" viewBox="0 0 110 110" role="img" aria-label="${esc(label)}"><circle cx="55" cy="55" r="44" fill="none" stroke="#515151" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#ff8126" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(100,p)*2.7646} 276.46" transform="rotate(-90 55 55)"/><text x="55" y="60">${esc(label)}</text><text class="sub" x="55" y="77">DA META</text></svg>`}function weekCard(date=today(),editable=true){let [a,z]=C.bounds(date,'Semana'),dates=new Set(B.sessions.filter(s=>s.date>=a&&s.date<=z).map(s=>s.date)),goal=B.goals.weeklySince&&z<B.goals.weeklySince?null:B.goals.weekly,p=goal?Math.round(dates.size/goal*100):0;return card(`<div class="row"><h3 style="margin:0">Minha semana</h3><small>${fmt(a).slice(0,5)} – ${fmt(z).slice(0,5)}</small></div><div class="row" style="justify-content:flex-start;margin:12px 0">${goal?ring(p,p+'%'):''}<div><small>Consistência semanal</small><span class="value">${dates.size}${goal?' de '+goal:''}</span><small>Dias treinados</small><p class="accent">${goal?dates.size>=goal?'Meta atingida':'Faltam '+(goal-dates.size)+' dias':'Meta não cadastrada'}</p></div></div><div class="week">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{let dt=new Date(a+'T12:00:00');dt.setDate(dt.getDate()+i);let done=dates.has(C.localDate(dt));return `<div><small>${d}</small><b class="${done?'done':''}" aria-label="${done?'Treino registrado':'Sem registro'}">${done?'✓':'–'}</b></div>`}).join('')}</div>${editable?btn(goal?'Editar meta semanal':'Definir meta semanal','goto','full','Meta semanal'):''}`)}function muscleIntensity(count,max){return count<=0||max<=0?'#484848':count/max<=1/3?'#99552d':count/max<=2/3?'#cf7138':'#ffad70'}
+// silva-build: 10.4.2-r1
+'use strict';const SILVA_RELEASE='10.4.2';const C=Silva,$=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=x=>x?x.split('-').reverse().join('/'):'—',num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3}),today=()=>C.localDate(),btn=(label,action,cls='',arg='')=>`<button class="${cls}" data-action="${action}" data-arg="${esc(arg)}">${esc(label)}</button>`,go=(name,desc='')=>`<button class="listbtn" data-go="${esc(name)}"><div>${esc(name)}<small>${esc(desc)}</small></div>›</button>`,opt=(items,val)=>items.map(i=>`<option${i===val?' selected':''}>${esc(i)}</option>`).join(''),field=(label,key,val='',type='text',attrs='')=>`<label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(val)}" ${attrs}>`,card=x=>`<div class="card">${x}</div>`,tile=(n,v)=>`<div class="tile"><small>${esc(n)}</small><span class="value">${esc(v)}</span></div>`,bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,read=k=>$('#'+k)?.value??'',numeric=k=>read(k).trim()===''?null:Number(read(k).replace(',','.'));let db,B,screen='Treinar',busy=false,view={period:'Semana',date:today(),metric:'Exercícios',group:'Todos',strengthName:'',unit:'',range:'Todas',query:'',filter:'Planejados',active:0,bodyMetric:'weight',recordId:'',catalogId:''};const notify=(msg,error=false)=>{$('#status').innerHTML=`<div class="notice ${error?'error':''}">${esc(msg)}</div>`};function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('agente-silva-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function get(){return new Promise((res,rej)=>{let t=db.transaction('state'),r=t.objectStore('state').get('main');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function put(b,expected,recovery=null){return new Promise((res,rej)=>{let t=db.transaction('state','readwrite'),s=t.objectStore('state'),r=s.get('main');r.onsuccess=()=>{if((r.result?.revision??0)!==expected){t.abort();return}if(recovery)s.put(recovery,'preRestore');s.put(b,'main')};t.oncomplete=()=>res();t.onabort=()=>rej(Error('Não foi possível salvar. Outra janela pode ter alterado a base. Reabra a aplicação.'));t.onerror=()=>rej(t.error)})}async function commit(next,recovery=null){C.validate(next);const old=B.revision;next.revision=Math.max(next.revision,old+1);await put(next,old,recovery);B=next}async function edit(fn){let n=C.clone(B);fn(n);await commit(n)}function audit(b,type,before,after,reason){b.audit.push({id:C.id('AUD'),at:new Date().toISOString(),type,before,after,reason})}function nav(name){screen=name;view.recordId='';render();if(['Meus dados','Atualizações'].includes(name))refreshRecoveryPoints().catch(()=>{});window.scrollTo(0,0)}function latest(list){return list.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}function selectedSessions(){return C.filter(B,view.date,view.period)}function periodUI(){return `<div class="grid">${['Semana','Mês','Total'].map(p=>btn(p,'period',view.period===p?'active':'',p)).join('')}</div>${view.period==='Total'?'':field('Data de referência','periodDate',view.date,'date')}<p class="muted">${C.bounds(view.date,view.period).map(fmt).join(' a ').replace('31/12/9999','hoje')}</p>`}function ring(p,label){return `<svg class="ring" viewBox="0 0 110 110" role="img" aria-label="${esc(label)}"><circle cx="55" cy="55" r="44" fill="none" stroke="#515151" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#ff8126" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(100,p)*2.7646} 276.46" transform="rotate(-90 55 55)"/><text x="55" y="60">${esc(label)}</text><text class="sub" x="55" y="77">DA META</text></svg>`}function weekCard(date=today(),editable=true){let [a,z]=C.bounds(date,'Semana'),dates=new Set(B.sessions.filter(s=>s.date>=a&&s.date<=z).map(s=>s.date)),goal=B.goals.weeklySince&&z<B.goals.weeklySince?null:B.goals.weekly,p=goal?Math.round(dates.size/goal*100):0;return card(`<div class="row"><h3 style="margin:0">Minha semana</h3><small>${fmt(a).slice(0,5)} – ${fmt(z).slice(0,5)}</small></div><div class="row" style="justify-content:flex-start;margin:12px 0">${goal?ring(p,p+'%'):''}<div><small>Consistência semanal</small><span class="value">${dates.size}${goal?' de '+goal:''}</span><small>Dias treinados</small><p class="accent">${goal?dates.size>=goal?'Meta atingida':'Faltam '+(goal-dates.size)+' dias':'Meta não cadastrada'}</p></div></div><div class="week">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{let dt=new Date(a+'T12:00:00');dt.setDate(dt.getDate()+i);let done=dates.has(C.localDate(dt));return `<div><small>${d}</small><b class="${done?'done':''}" aria-label="${done?'Treino registrado':'Sem registro'}">${done?'✓':'–'}</b></div>`}).join('')}</div>${editable?btn(goal?'Editar meta semanal':'Definir meta semanal','goto','full','Meta semanal'):''}`)}function muscleIntensity(count,max){return count<=0||max<=0?'#484848':count/max<=1/3?'#99552d':count/max<=2/3?'#cf7138':'#ffad70'}
 function muscleStats(sessions,metric){const rows=C.distribution(sessions),key=metric==='Exercícios'?'exercises':'sets',max=Math.max(0,...rows.map(r=>r[key])),total=rows.reduce((s,r)=>s+r[key],0);return {rows,key,max,total,counts:Object.fromEntries(rows.map(r=>[r.group,r[key]]))}}
 function exerciseKey(e){return JSON.stringify([e.catalogId||null,e.name,e.group])}
 function strengthChoices(sessions){const m=new Map();for(const s of sessions)for(const e of s.exercises)if(!m.has(exerciseKey(e)))m.set(exerciseKey(e),{key:exerciseKey(e),name:e.name,group:e.group,id:e.catalogId||null});return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.group.localeCompare(b.group))}
@@ -69,9 +69,321 @@ function companionSummary(s){const q=timeSummary(s);const sets=s.exercises.flatM
 function flowEnabled(){return !view.classicMode&&B.preferences.continuousFlow!==false}
 function training(){const d=B.draft;if(!d||view.advanced||!flowEnabled())return classicTraining();const e=d.exercises[resumeIndex(d)];const all=d.exercises.flatMap(x=>x.sets),done=all.filter(s=>s.done===true).length;return '<section class="quick-training v10-training flow-training"><div class="v10-session-top"><div><small class="v10-kicker">SMART WORKOUT FLOW</small><h2>'+esc(d.routineName||'Meu treino')+'</h2></div>'+btn('Organizar treino','advanced')+'</div>'+(e?progressPanel(d,e):'<p class="muted">Adicione os exercícios prescritos pelo personal.</p>')+'<div class="row">'+btn('Adicionar exercícios','flowPicker','primary')+btn('Um exercício por vez','classicMode')+'</div>'+d.exercises.map((x,i)=>flowExercise(d,x,i)).join('')+'<div class="flow-finish"><div class="flow-rest-mini"><small>Descanso</small><b id="flowRestMini">'+(d.timing?.activeRest?clockText(Math.max(0,d.timing.activeRest.end-Date.now())):'—')+'</b></div>'+btn('Pausar','pause')+btn('Concluir treino · '+done+'/'+all.length,'flowFinish','primary')+'</div>'+discardButton()+'</section>'}
 const REPDB_ORIGIN='https://exercise-dataset.com/';
+const FREE_EXERCISE_ORIGIN='https://raw.githubusercontent.com/yuhonas/free-exercise-db/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
+// These links are for figures only. The original catalog and installed exercise identities stay intact.
+const repFigureLinks={
+  "EX-0002": "incline-bench-press",
+  "EX-0009": "incline-dumbbell-fly",
+  "EX-0010": "decline-db-fly",
+  "EX-0013": "chest-press-machine",
+  "EX-0019": "smith-machine-bench-press",
+  "EX-0020": "smith-machine-incline-bench-press",
+  "EX-0021": "smith-machine-decline-bench-press",
+  "EX-0022": "cable-fly",
+  "EX-0030": "wide-grip-push-ups",
+  "EX-0031": "dips",
+  "EX-0032": "barbell-row",
+  "EX-0033": "reverse-grip-bent-over-row",
+  "EX-0038": "single-arm-db-row",
+  "EX-0039": "bent-over-db-row",
+  "EX-0044": "reverse-grip-lat-pulldown",
+  "EX-0045": "close-grip-lat-pulldown",
+  "EX-0046": "one-arm-lat-pulldown",
+  "EX-0049": "one-arm-seated-cable-row",
+  "EX-0062": "assisted-pull-ups",
+  "EX-0064": "chin-ups",
+  "EX-0065": "neutral-grip-pull-ups",
+  "EX-0068": "scapular-pull-ups",
+  "EX-0069": "smith-machine-bent-over-row",
+  "EX-0071": "ohp",
+  "EX-0072": "seated-barbell-overhead-press",
+  "EX-0077": "seated-db-press",
+  "EX-0081": "seated-dumbbell-lateral-raise",
+  "EX-0083": "dumbbell-front-raise",
+  "EX-0084": "dumbbell-reverse-fly",
+  "EX-0088": "one-arm-dumbbell-shoulder-press",
+  "EX-0092": "cable-reverse-fly",
+  "EX-0099": "plate-loaded-lateral-raise",
+  "EX-0100": "machine-reverse-fly",
+  "EX-0102": "seated-smith-machine-shoulder-press",
+  "EX-0103": "smith-machine-shrug",
+  "EX-0104": "pike-push-ups",
+  "EX-0105": "handstand-push-ups",
+  "EX-0109": "reverse-curl",
+  "EX-0111": "preacher-curl",
+  "EX-0114": "bicep-curl",
+  "EX-0119": "one-arm-dumbbell-preacher-curl",
+  "EX-0122": "db-reverse-curl",
+  "EX-0124": "cable-hammer-curl",
+  "EX-0131": "machine-bicep-curl",
+  "EX-0133": "skull-crusher",
+  "EX-0135": "close-grip-bench-press",
+  "EX-0137": "dumbbell-tricep-extension",
+  "EX-0138": "single-arm-dumbbell-overhead-tricep-extension",
+  "EX-0139": "tricep-kickback",
+  "EX-0143": "tricep-pushdown",
+  "EX-0144": "v-bar-tricep-pushdown",
+  "EX-0145": "single-arm-tricep-pushdown",
+  "EX-0152": "seated-dip-machine",
+  "EX-0153": "assisted-dips",
+  "EX-0155": "diamond-push-ups",
+  "EX-0156": "bench-dips",
+  "EX-0158": "squat",
+  "EX-0162": "squat",
+  "EX-0165": "barbell-bulgarian-split-squat",
+  "EX-0171": "bulgarian-split-squat",
+  "EX-0172": "reverse-lunge",
+  "EX-0187": "smith-machine-squat",
+  "EX-0188": "smith-machine-front-squat",
+  "EX-0190": "smith-machine-bulgarian-split",
+  "EX-0194": "lunge",
+  "EX-0196": "step-ups",
+  "EX-0202": "dumbbell-romanian-deadlift",
+  "EX-0204": "one-arm-single-leg-dumbbell-romanian-deadlift",
+  "EX-0209": "single-leg-lying-leg-curl",
+  "EX-0214": "smith-machine-rdl",
+  "EX-0218": "nordic-hamstring-curl",
+  "EX-0226": "deadlift",
+  "EX-0227": "sumo-squat",
+  "EX-0233": "plate-loaded-glute-drive",
+  "EX-0234": "hip-abduction",
+  "EX-0243": "smith-machine-hip-thrust",
+  "EX-0251": "clamshells",
+  "EX-0252": "glute-kickback",
+  "EX-0254": "side-lunge",
+  "EX-0256": "banded-lateral-walk",
+  "EX-0257": "banded-glute-bridge",
+  "EX-0261": "hack-squat-calf-raise",
+  "EX-0263": "smith-machine-calf-raise",
+  "EX-0271": "crunches",
+  "EX-0272": "reverse-crunches",
+  "EX-0282": "v-ups",
+  "EX-0284": "jackknife-sit-up",
+  "EX-0286": "mountain-climbers",
+  "EX-0288": "sit-ups",
+  "EX-0293": "cable-pallof-press",
+  "EX-0296": "machine-seated-crunch",
+  "EX-0303": "hip-adduction",
+  "EX-0304": "machine-back-extension",
+  "EX-0311": "dumbbell-farmers-walk"
+};
+const freeFigureLinks={
+  "EX-0007": [
+    "Decline_Dumbbell_Bench_Press/0.jpg",
+    "Decline_Dumbbell_Bench_Press/1.jpg"
+  ],
+  "EX-0012": [
+    "Dumbbell_Bench_Press_with_Neutral_Grip/0.jpg",
+    "Dumbbell_Bench_Press_with_Neutral_Grip/1.jpg"
+  ],
+  "EX-0017": [
+    "Leverage_Chest_Press/0.jpg",
+    "Leverage_Chest_Press/1.jpg"
+  ],
+  "EX-0018": [
+    "Leverage_Incline_Chest_Press/0.jpg",
+    "Leverage_Incline_Chest_Press/1.jpg"
+  ],
+  "EX-0023": [
+    "Low_Cable_Crossover/0.jpg",
+    "Low_Cable_Crossover/1.jpg"
+  ],
+  "EX-0026": [
+    "Single-Arm_Cable_Crossover/0.jpg",
+    "Single-Arm_Cable_Crossover/1.jpg"
+  ],
+  "EX-0056": [
+    "Leverage_High_Row/0.jpg",
+    "Leverage_High_Row/1.jpg"
+  ],
+  "EX-0078": [
+    "Standing_Dumbbell_Press/0.jpg",
+    "Standing_Dumbbell_Press/1.jpg"
+  ],
+  "EX-0085": [
+    "Reverse_Flyes/0.jpg",
+    "Reverse_Flyes/1.jpg"
+  ],
+  "EX-0095": [
+    "Cable_Shrugs/0.jpg",
+    "Cable_Shrugs/1.jpg"
+  ],
+  "EX-0098": [
+    "Leverage_Shoulder_Press/0.jpg",
+    "Leverage_Shoulder_Press/1.jpg"
+  ],
+  "EX-0125": [
+    "Standing_One-Arm_Cable_Curl/0.jpg",
+    "Standing_One-Arm_Cable_Curl/1.jpg"
+  ],
+  "EX-0127": [
+    "High_Cable_Curls/0.jpg",
+    "High_Cable_Curls/1.jpg"
+  ],
+  "EX-0128": [
+    "Cable_Preacher_Curl/0.jpg",
+    "Cable_Preacher_Curl/1.jpg"
+  ],
+  "EX-0129": [
+    "Reverse_Cable_Curl/0.jpg",
+    "Reverse_Cable_Curl/1.jpg"
+  ],
+  "EX-0132": [
+    "EZ-Bar_Skullcrusher/0.jpg",
+    "EZ-Bar_Skullcrusher/1.jpg"
+  ],
+  "EX-0142": [
+    "Triceps_Pushdown_-_Rope_Attachment/0.jpg",
+    "Triceps_Pushdown_-_Rope_Attachment/1.jpg"
+  ],
+  "EX-0146": [
+    "Cable_Rope_Overhead_Triceps_Extension/0.jpg",
+    "Cable_Rope_Overhead_Triceps_Extension/1.jpg"
+  ],
+  "EX-0148": [
+    "Reverse_Grip_Triceps_Pushdown/0.jpg",
+    "Reverse_Grip_Triceps_Pushdown/1.jpg"
+  ],
+  "EX-0154": [
+    "Parallel_Bar_Dip/0.jpg",
+    "Parallel_Bar_Dip/1.jpg"
+  ],
+  "EX-0167": [
+    "Barbell_Step_Ups/0.jpg",
+    "Barbell_Step_Ups/1.jpg"
+  ],
+  "EX-0174": [
+    "Dumbbell_Step_Ups/0.jpg",
+    "Dumbbell_Step_Ups/1.jpg"
+  ],
+  "EX-0203": [
+    "Stiff-Legged_Dumbbell_Deadlift/0.jpg",
+    "Stiff-Legged_Dumbbell_Deadlift/1.jpg"
+  ],
+  "EX-0208": [
+    "Standing_Leg_Curl/0.jpg",
+    "Standing_Leg_Curl/1.jpg"
+  ],
+  "EX-0212": [
+    "Glute_Ham_Raise/0.jpg",
+    "Glute_Ham_Raise/1.jpg"
+  ],
+  "EX-0213": [
+    "Smith_Machine_Stiff-Legged_Deadlift/0.jpg",
+    "Smith_Machine_Stiff-Legged_Deadlift/1.jpg"
+  ],
+  "EX-0242": [
+    "One-Legged_Cable_Kickback/0.jpg",
+    "One-Legged_Cable_Kickback/1.jpg"
+  ],
+  "EX-0260": [
+    "Calf_Press_On_The_Leg_Press_Machine/0.jpg",
+    "Calf_Press_On_The_Leg_Press_Machine/1.jpg"
+  ],
+  "EX-0292": [
+    "Standing_Rope_Crunch/0.jpg",
+    "Standing_Rope_Crunch/1.jpg"
+  ],
+  "EX-0294": [
+    "Standing_Cable_Wood_Chop/0.jpg",
+    "Standing_Cable_Wood_Chop/1.jpg"
+  ],
+  "EX-0306": [
+    "Cable_Hip_Adduction/0.jpg",
+    "Cable_Hip_Adduction/1.jpg"
+  ],
+  "EX-0308": [
+    "Cable_Internal_Rotation/0.jpg",
+    "Cable_Internal_Rotation/1.jpg"
+  ],
+  "EX-0312": [
+    "External_Rotation/0.jpg",
+    "External_Rotation/1.jpg"
+  ]
+};
+const wgerFigureLinks={
+  "EX-0015": {
+    "author": "hans",
+    "exercise": 1831,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0015-0.webp"
+    ]
+  },
+  "EX-0024": {
+    "author": "Everkinetic",
+    "exercise": 323,
+    "license": "CC BY-SA 3.0",
+    "paths": [
+      "figuras/wger/EX-0024-0.webp",
+      "figuras/wger/EX-0024-1.webp"
+    ]
+  },
+  "EX-0106": {
+    "author": "Autor não informado",
+    "exercise": 2681,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0106-0.webp",
+      "figuras/wger/EX-0106-1.webp"
+    ]
+  },
+  "EX-0113": {
+    "author": "Franpol",
+    "exercise": 1012,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0113-0.webp"
+    ]
+  },
+  "EX-0183": {
+    "author": "polloperro",
+    "exercise": 1521,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0183-0.webp"
+    ]
+  },
+  "EX-0267": {
+    "author": "AlucardEvil40",
+    "exercise": 1620,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0267-0.webp"
+    ]
+  },
+  "EX-0276": {
+    "author": "clafal",
+    "exercise": 1091,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0276-0.webp"
+    ]
+  },
+  "EX-0299": {
+    "author": "AlucardEvil40",
+    "exercise": 1648,
+    "license": "CC BY-SA 4.0",
+    "paths": [
+      "figuras/wger/EX-0299-0.webp"
+    ]
+  }
+};
+function supplementalFigureRow(exercise){
+  const wger=wgerFigureLinks[exercise.id],paths=wger?.paths||freeFigureLinks[exercise.id];
+  if(!paths)return null;
+  return {id:exercise.id,name:exercise.name,source:wger?'wger':'Free Exercise DB',equipment:exercise.equipment,
+    origin:wger?'wger':'free-exercise-db',phases:paths.map((path,index)=>[index===0?'start':'end',path])};
+}
+function originalFigureRows(data){
+  const supplemental=MASTER_EXERCISES.map(supplementalFigureRow).filter(Boolean);
+  const reviewed=new Set(supplemental.map(row=>row.id));
+  return [...repCandidates(data).filter(row=>!reviewed.has(row.id)),...supplemental];
+}
+
 const repNorm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function repFigurePhases(e){const f=e?.images?.flat||{};return [['start',f.start||f.main],['end',f.peak]].filter(([,p])=>typeof p==='string'&&/^images\/flat\/[a-zA-Z0-9_-]+\.webp$/.test(p))}
-function repCandidates(data){if(!Array.isArray(data?.exercises)||data.exercises.length>3000)throw Error('Catálogo RepDB inválido');const rows=[];for(const m of MASTER_EXERCISES.filter(m=>!m.sourceId)){const aliases=new Set(m.aliases.map(repNorm));const reviewedSource={'EX-0149':'cable-tricep-kickback','EX-0239':'cable-kickback'}[m.id];const hits=data.exercises.filter(e=>reviewedSource?e.id===reviewedSource:aliases.has(repNorm(e.name_en))||aliases.has(repNorm(e.id)));if(hits.length!==1)continue;const e=hits[0];const phases=repFigurePhases(e);if(phases.length)rows.push({id:m.id,name:m.name,sourceId:String(e.id),source:String(e.name_en),equipment:String(e.equipment||''),phases})}return rows}
+function repCandidates(data,includeFigureLinks=true){if(!Array.isArray(data?.exercises)||data.exercises.length>3000)throw Error('Catálogo RepDB inválido');const rows=[];for(const m of MASTER_EXERCISES.filter(m=>!m.sourceId)){const aliases=new Set(m.aliases.map(repNorm));const reviewedSource={'EX-0149':'cable-tricep-kickback','EX-0239':'cable-kickback'}[m.id]||(includeFigureLinks?repFigureLinks[m.id]:undefined);const hits=data.exercises.filter(e=>reviewedSource?e.id===reviewedSource:aliases.has(repNorm(e.name_en))||aliases.has(repNorm(e.id)));if(hits.length!==1)continue;const e=hits[0];const phases=repFigurePhases(e);if(phases.length)rows.push({id:m.id,name:m.name,sourceId:String(e.id),source:String(e.name_en),origin:'repdb',equipment:String(e.equipment||''),phases})}return rows}
 const repGroupMap={chest:'Peito',back:'Costas',lats:'Costas',shoulders:'Ombros',deltoids:'Ombros',biceps:'Bíceps',triceps:'Tríceps',quadriceps:'Quadríceps',quads:'Quadríceps',hamstrings:'Posteriores',glutes:'Glúteos',calves:'Panturrilhas',abs:'Abdômen',abdominals:'Abdômen',core:'Abdômen'};
 const repAnatomy={pectoralis_major:'Peito',pectoralis_minor:'Peito',latissimus_dorsi:'Costas',erector_spinae:'Costas',rhomboids:'Costas',trapezius:'Costas',teres_major:'Costas',anterior_deltoid:'Ombros',lateral_deltoid:'Ombros',posterior_deltoid:'Ombros',deltoids:'Ombros',biceps_brachii:'Bíceps',brachialis:'Bíceps',triceps_brachii:'Tríceps',quadriceps:'Quadríceps',rectus_femoris:'Quadríceps',vastus_lateralis:'Quadríceps',vastus_medialis:'Quadríceps',vastus_intermedius:'Quadríceps',hamstrings:'Posteriores',biceps_femoris:'Posteriores',semitendinosus:'Posteriores',semimembranosus:'Posteriores',gluteus_maximus:'Glúteos',gluteus_medius:'Glúteos',gluteus_minimus:'Glúteos',gastrocnemius:'Panturrilhas',soleus:'Panturrilhas',rectus_abdominis:'Abdômen',transverse_abdominis:'Abdômen',obliques:'Abdômen',external_obliques:'Abdômen',internal_obliques:'Abdômen'};
 function repClassify(e){if(e.category==='cardio'||e.category==='stretching')return 'Outros';const raw=e.primary_muscles??e.muscles?.primary??e.primary_muscle??e.muscle_group??'',primary=Array.isArray(raw)?raw[0]:raw;return repAnatomy[String(primary).toLowerCase()]||repGroupMap[repNorm(primary)]||'Outros'}
@@ -85,7 +397,7 @@ function repGroupMatch(e,groups){return !groups.length||groups.some(g=>g===e.gro
 async function repRefreshMetadata(data){const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key);if(!old)return 0;const list=await old.json(),byId=new Map(data.exercises.map(e=>[String(e.id),e]));let count=0;const next=list.map(m=>{const e=byId.get(m.sourceId);if(!e)return m;count++;return {...m,...repMetadata(e),group:repClassify(e),aliases:[...new Set([...m.aliases,repSuggestedName(m.name)])].slice(0,10)}});await cache.put(key,new Response(JSON.stringify(next),{headers:{'Content-Type':'application/json'}}));for(const m of next){const i=MASTER_EXERCISES.findIndex(x=>x.id===m.id&&x.sourceId===m.sourceId);if(i>=0)MASTER_EXERCISES[i]=m}return count}
 
 // Preserve the existing triceps candidate and its identity after correcting the forward match.
-function repReverse(data,includeInstalled=false){const matched=new Set(repCandidates(data).map(r=>r.sourceId));const names=new Set(MASTER_EXERCISES.filter(m=>!m.sourceId).flatMap(m=>[m.name,...m.aliases]).map(repNorm)),seen=new Set();return data.exercises.filter(e=>{const n=repNorm(e.name_en),id=String(e.id||'');if(!n||!id||(matched.has(id)&&id!=='cable-tricep-kickback')||(!includeInstalled&&MASTER_EXERCISES.some(m=>m.sourceId===id))||names.has(n)||names.has(repNorm(id))||seen.has(n))return false;seen.add(n);return true}).map(e=>{return {sourceId:String(e.id),name:String(e.name_en).slice(0,120),group:repClassify(e),...repMetadata(e),equipment:String(e.equipment||'').slice(0,100),phases:repFigurePhases(e)}}).filter(r=>r.phases.length)}
+function repReverse(data,includeInstalled=false){const matched=new Set(repCandidates(data,false).map(r=>r.sourceId));const names=new Set(MASTER_EXERCISES.filter(m=>!m.sourceId).flatMap(m=>[m.name,...m.aliases]).map(repNorm)),seen=new Set();return data.exercises.filter(e=>{const n=repNorm(e.name_en),id=String(e.id||'');if(!n||!id||(matched.has(id)&&id!=='cable-tricep-kickback')||(!includeInstalled&&MASTER_EXERCISES.some(m=>m.sourceId===id))||names.has(n)||names.has(repNorm(id))||seen.has(n))return false;seen.add(n);return true}).map(e=>{return {sourceId:String(e.id),name:String(e.name_en).slice(0,120),group:repClassify(e),...repMetadata(e),equipment:String(e.equipment||'').slice(0,100),phases:repFigurePhases(e)}}).filter(r=>r.phases.length)}
 const repPortuguese={
   "90-90-hold": "Alongamento 90/90",
   "90-90-switch": "Transição 90/90",
@@ -694,7 +1006,7 @@ async function repAuditExport(){const r=await fetch(REPDB_ORIGIN+'exercises.json
 function repStableId(sourceId){let h=2166136261;for(const c of sourceId){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'EX-'+String(2000+((h>>>0)%8000)).padStart(4,'0')}
 async function repBulkAdd(all=false){const rows=(view.repReverseRows||[]).filter(r=>all||document.querySelector('[data-rep-new="'+CSS.escape(r.sourceId)+'"]')?.checked);if(!rows.length)throw Error('Selecione os candidatos revisados');if(!confirm('Instalar '+rows.length+' exercícios na biblioteca universal? Nomes originais serão mantidos como referência; nenhum aparelho será criado.'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[],used=new Set(MASTER_EXERCISES.map(m=>m.id));let count=0,failed=[];for(const r of rows){try{if(list.some(m=>m.sourceId===r.sourceId))continue;let id=repStableId(r.sourceId);while(used.has(id)){const n=Number(id.slice(3));id='EX-'+String(2000+(n-1999)%8000).padStart(4,'0');if(id===repStableId(r.sourceId))throw Error('Capacidade de identificadores esgotada')}const name=r.name,m={id,name,group:r.group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[repSuggestedName(name),name],sourceId:r.sourceId};const items=[];for(const [phase,path] of r.phases)items.push({id,phase,blob:await repDownloadFigure(path,r.name),origin:'repdb'});await visualPackApply(items,{commit:()=>cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}))});list.push(m);MASTER_EXERCISES.push(m);used.add(id);count++;notify('Instalando: '+count+' de '+rows.length)}catch(e){failed.push(r.name)}}view.repReverseRows=view.repReverseRows.filter(r=>!list.some(m=>m.sourceId===r.sourceId));render();notify(count+' exercícios incorporados. '+failed.length+' pendentes'+(failed.length?': '+failed.slice(0,5).join(', '):''),failed.length>0);return {count,failed}}
 
-function repReversePanel(){const rows=view.repReverseRows||[],query=repNorm(view.repReverseQuery||''),shown=rows.filter(r=>!query||repNorm(r.name+' '+repLocalizedName(r)+' '+r.group+' '+r.equipment).includes(query)).slice(0,30);return '<details class="card" '+(view.repReverseRows?'open':'')+'><summary>Exercícios adicionais com figuras · RepDB</summary><p class="muted">Instale exercícios adicionais junto com suas figuras.</p>'+(view.repReverseRows?'<p>'+rows.length+' candidatos · até 30 por pesquisa</p>'+field('Pesquisar novos exercícios','repReverseQuery',view.repReverseQuery||'')+btn('Filtrar','repReverseFilter','full')+shown.map(r=>'<div class="card"><label><input type="checkbox" data-rep-new="'+esc(r.sourceId)+'"> '+esc(r.name)+'</label><small>'+esc(repLocalizedName(r)+' · '+r.group+' · '+r.equipment)+'</small>'+btn('Revisar e incorporar','repReverseAdd','full',r.sourceId)+'</div>').join('')+btn('Instalar selecionados em lote','repBulkAdd','primary full')+btn('Instalar todos os candidatos (nomes originais)','repBulkAll','full'):'<small>Use Buscar figuras RepDB para encontrar exercícios adicionais.</small>')+'</details>'}
+function repReversePanel(){const rows=view.repReverseRows||[],query=repNorm(view.repReverseQuery||''),shown=rows.filter(r=>!query||repNorm(r.name+' '+repLocalizedName(r)+' '+r.group+' '+r.equipment).includes(query)).slice(0,30);return '<details class="card" '+(view.repReverseRows?'open':'')+'><summary>Exercícios adicionais com figuras · RepDB</summary><p class="muted">Instale exercícios adicionais junto com suas figuras.</p>'+(view.repReverseRows?'<p>'+rows.length+' candidatos · até 30 por pesquisa</p>'+field('Pesquisar novos exercícios','repReverseQuery',view.repReverseQuery||'')+btn('Filtrar','repReverseFilter','full')+shown.map(r=>'<div class="card"><label><input type="checkbox" data-rep-new="'+esc(r.sourceId)+'"> '+esc(r.name)+'</label><small>'+esc(repLocalizedName(r)+' · '+r.group+' · '+r.equipment)+'</small>'+btn('Revisar e incorporar','repReverseAdd','full',r.sourceId)+'</div>').join('')+btn('Instalar selecionados em lote','repBulkAdd','primary full')+btn('Instalar todos os candidatos (nomes originais)','repBulkAll','full'):'<small>Use Buscar figuras para encontrar exercícios adicionais.</small>')+'</details>'}
 async function repReverseAdd(id){const r=(view.repReverseRows||[]).find(x=>x.sourceId===id);if(!r)throw Error('Exercício indisponível');const name=prompt('Nome em português (confira a variante):',r.name)?.trim();if(!name||name.length>120)return;const group=prompt('Grupo muscular: '+C.groups.join(', '),r.group);if(!C.groups.includes(group))throw Error('Grupo inválido');if(MASTER_EXERCISES.some(m=>normalizeExercise(m.name)===normalizeExercise(name)&&m.group===group))throw Error('Possível duplicidade');if(!confirm('Incorporar '+name+' à biblioteca universal, sem cadastrar aparelho?'))return;const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key),list=old?await old.json():[];if(list.some(m=>m.sourceId===id||normalizeExercise(m.name)===normalizeExercise(name)))throw Error('Exercício já incorporado');const next=Math.max(1000,...MASTER_EXERCISES.map(m=>Number(m.id.slice(3))||0))+1,m={id:'EX-'+String(next).padStart(4,'0'),name,group,equipment:r.equipment,activity:r.activity,primaryGroups:r.primaryGroups,secondaryGroups:r.secondaryGroups,sourcePrimary:r.sourcePrimary,sourceSecondary:r.sourceSecondary,aliases:[r.name],sourceId:id};const items=[];for(const [phase,path] of r.phases)items.push({id:m.id,phase,blob:await repDownloadFigure(path,r.name),origin:'repdb'});await visualPackApply(items,{commit:()=>cache.put(key,new Response(JSON.stringify([...list,m]),{headers:{'Content-Type':'application/json'}}))});MASTER_EXERCISES.push(m);view.repReverseRows=view.repReverseRows.filter(x=>x.sourceId!==id);render();notify('Exercício e figuras incorporados à biblioteca universal.')}
 async function repRestoreMasters(){try{const cache=await caches.open('silva-rep-master-v1'),r=await cache.match(new URL('./rep-master.json',location.href));if(!r)return;for(const m of await r.json())if(/^EX-\d{4}$/.test(m.id)&&!MASTER_EXERCISES.some(x=>x.id===m.id)&&typeof m.name==='string'&&C.groups.includes(m.group)&&Array.isArray(m.aliases))MASTER_EXERCISES.push(m);if(B&&screen==='Biblioteca de exercícios')render()}catch{}}
 
@@ -713,11 +1025,11 @@ function fetchRepFigureCatalog(){
 async function repPreview(){
   const data=await fetchRepFigureCatalog();
   await repRefreshMetadata(data);
-  view.repRows=repCandidates(data);
+  view.repRows=originalFigureRows(data);
   view.repReverseRows=repReverse(data);
   render();
 }
-const repWithoutFigures=new Set(),repFigureDownloads=new Map();
+const repWithoutFigures=new Set(),repFigureDownloads=new Map(),repKnownPhases=new Map();
 async function repInstallExercise(id){
   const exercise=masterById(id);
   if(!exercise)throw Error('Exercício indisponível');
@@ -732,23 +1044,27 @@ async function repInstallExercise(id){
   panels().forEach(panel=>{panel.querySelector('[data-action="repInstallExercise"]').disabled=true});
   setStatus('Buscando figuras…');
   try{
-    const data=await fetchRepFigureCatalog();
-    const phases=exercise.sourceId
-      ?repFigurePhases(data.exercises.find(row=>row.id===exercise.sourceId))
-      :repCandidates(data).find(row=>row.id===id)?.phases;
-    if(!phases?.length){
+    let reference=supplementalFigureRow(exercise);
+    if(!reference){
+      const data=await fetchRepFigureCatalog();
+      reference=exercise.sourceId
+        ?{name:exercise.name,origin:'repdb',phases:repFigurePhases(data.exercises.find(row=>row.id===exercise.sourceId))}
+        :repCandidates(data).find(row=>row.id===id);
+    }
+    if(!reference?.phases.length){
       repWithoutFigures.add(id);
-      setStatus('Sem figura RepDB para esta variante.');
+      setStatus('Sem figura disponível para esta variante.');
       panels().forEach(panel=>{panel.querySelector('[data-action="repInstallExercise"]').hidden=true});
       return;
     }
+    repKnownPhases.set(id,reference.phases.map(([phase])=>phase));
     const cache=await caches.open('silva-user-visual-v1');
     const missing=[];
-    for(const [phase,path] of phases){
+    for(const [phase,path] of reference.phases){
       if(!await cache.match(visualCacheKey(id,phase)))missing.push([phase,path]);
     }
     const items=await Promise.all(missing.map(async ([phase,path])=>({
-      id,phase,blob:await repDownloadFigure(path,exercise.name),origin:'repdb'
+      id,phase,...await downloadReferenceFigure(reference,path)
     })));
     await visualPackApply(items,{missingOnly:true});
     panels().forEach(panel=>{
@@ -764,18 +1080,20 @@ async function repInstallExercise(id){
 }
 function repPanel(){
   const rows=view.repRows;
-  return '<details class="card" '+(rows?'open':'')+'><summary>Figuras dos exercícios originais · RepDB</summary>'+
+  return '<details class="card" '+(rows?'open':'')+'><summary>Figuras dos exercícios originais</summary>'+
     '<p class="muted">Baixe com internet e consulte as figuras offline.</p>'+
-    '<a href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a>'+
-    btn('Buscar figuras RepDB','repPreview','full')+btn('Exportar auditoria do catálogo','repAuditExport','full')+
-    (rows?'<p>'+rows.length+' exercícios com referências disponíveis</p>'+
+    '<a href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a> · '+
+    '<a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer">Free Exercise DB</a> · <a href="https://wger.de/" target="_blank" rel="noopener noreferrer">wger</a>'+
+    btn('Buscar figuras','repPreview','full')+btn('Exportar auditoria do catálogo','repAuditExport','full')+
+    (rows?'<p>'+rows.length+' exercícios originais com figuras disponíveis</p>'+
       btn('Instalar figuras dos '+rows.length+' exercícios originais','repInstallAll','primary full')+
       '<details><summary>Selecionar exercícios e substituir figuras</summary><p class="muted">Já baixou figuras do tríceps coice na polia? Selecione o exercício para aplicar a referência corrigida.</p>'+
       rows.map((r,i)=>'<label><input type="checkbox" data-rep-index="'+i+'"> '+esc(r.name)+' ← '+esc(r.source)+' · '+esc(r.equipment)+'</label>').join('')+
       btn('Instalar figuras selecionadas','repInstall','full')+'</details>':'')+'</details>';
 }
-async function repDownloadFigure(path,name){
-  const response=await fetch(REPDB_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+function repDownloadFigure(path,name){return downloadWebpFigure(REPDB_ORIGIN+path,name)}
+async function downloadWebpFigure(url,name){
+  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
   if(!response.ok)throw Error('Falha no download de '+name);
   const blob=await response.blob();
   if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura incompatível: '+name);
@@ -785,29 +1103,48 @@ async function repDownloadFigure(path,name){
   }finally{bitmap.close()}
   return blob;
 }
+async function downloadReferenceFigure(row,path){
+  if(row.origin==='wger')return {origin:'wger',blob:await downloadWebpFigure(new URL(path,location.href),row.name)};
+  if(row.origin!=='free-exercise-db')return {origin:'repdb',blob:await repDownloadFigure(path,row.name)};
+  if(!/^[A-Za-z0-9_-]+\/[01]\.jpg$/.test(path))throw Error('Caminho de figura inválido');
+  const response=await fetch(FREE_EXERCISE_ORIGIN+path,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+  if(!response.ok)throw Error('Falha no download de '+row.name);
+  const original=await response.blob();
+  if(original.type!=='image/jpeg'||original.size>1024*1024)throw Error('Figura incompatível: '+row.name);
+  const bitmap=await createImageBitmap(original);
+  try{
+    const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.85));
+    if(!blob||blob.type!=='image/webp')throw Error('Conversão WebP indisponível');
+    return {origin:'free-exercise-db',blob};
+  }finally{bitmap.close()}
+}
 async function repInstall(all=false){
   const available=view.repRows||[];
   const rows=all?available:[...document.querySelectorAll('[data-rep-index]:checked')].map(e=>available[Number(e.dataset.repIndex)]).filter(Boolean);
   if(!rows.length)throw Error('Selecione as correspondências conferidas');
-  if(!confirm('Baixar figuras RepDB para '+rows.length+' exercícios? '+(all?'Figuras locais existentes serão preservadas.':'Figuras locais nas posições selecionadas serão substituídas.')))return;
+  if(!confirm('Baixar figuras para '+rows.length+' exercícios? '+(all?'Figuras locais existentes serão preservadas.':'Figuras locais nas posições selecionadas serão substituídas.')))return;
   const cache=await caches.open('silva-user-visual-v1'),pending=[],items=[];
   let preserved=0;
   for(const r of rows)for(const [phase,path] of r.phases){
     const old=all&&await cache.match(visualCacheKey(r.id,phase));
     if(old){preserved++;continue}
-    pending.push({id:r.id,phase,path,name:r.name});
+    pending.push({row:r,phase,path});
   }
   for(let i=0;i<pending.length;i+=6){
-    notify('Baixando figuras RepDB: '+i+' de '+pending.length);
+    notify('Baixando figuras: '+i+' de '+pending.length);
     const batch=pending.slice(i,i+6);
-    items.push(...await Promise.all(batch.map(async ({id,phase,path,name})=>({
-      id,phase,blob:await repDownloadFigure(path,name),origin:'repdb'
+    items.push(...await Promise.all(batch.map(async ({row,phase,path})=>({
+      id:row.id,phase,...await downloadReferenceFigure(row,path)
     }))));
   }
   const installed=await visualPackApply(items,{missingOnly:all});
   preserved+=items.length-installed;
   render();
-  notify(installed+' figuras RepDB instaladas para uso offline. '+preserved+' figuras existentes preservadas.');
+  notify(installed+' figuras instaladas para uso offline. '+preserved+' figuras existentes preservadas.');
   return {installed,preserved};
 }
 
@@ -817,7 +1154,7 @@ async function visualPackRead(file){if(!file||file.size>100*1024*1024)throw Erro
 async function visualPackSnapshot(){const cache=await caches.open('silva-user-visual-v1'),images=[];for(const req of await cache.keys()){const m=req.url.match(/\/visual-local\/(EX-\d{4})\/(start|end)\.webp$/),e=m&&MASTER_EXERCISES.find(x=>x.id===m[1]);if(!e)continue;const r=await cache.match(req),blob=await r.blob(),data=await new Promise((resolve,reject)=>{const f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(blob)});images.push({id:e.id,name:e.name,phase:m[2],data,origin:visualOrigin(r.headers.get('X-Silva-Figure-Origin'))})}return {type:'silva-visual-pack-v1',masters:MASTER_EXERCISES.filter(m=>m.sourceId),images}}
 async function visualPackExport(){const p=await visualPackSnapshot();download('silva-figuras.json',JSON.stringify(p));notify('Pacote exportado: '+p.images.length+' figuras.')}
 async function visualPackRestore(rows){const cache=await caches.open('silva-rep-master-v1'),key=new URL('./rep-master.json',location.href),old=await cache.match(key);if(rows.masters?.length){const combined=[...MASTER_EXERCISES.filter(m=>m.sourceId),...rows.masters.filter(m=>!MASTER_EXERCISES.some(e=>e.id===m.id))];await cache.put(key,new Response(JSON.stringify(combined),{headers:{'Content-Type':'application/json'}}))}try{await visualPackApply(rows)}catch(err){if(rows.masters?.length){if(old)await cache.put(key,old);else await cache.delete(key)}throw err}await repRestoreMasters()}
-const visualOrigin=value=>['repdb','personal'].includes(value)?value:'unknown';
+const visualOrigin=value=>['repdb','free-exercise-db','wger','personal'].includes(value)?value:'unknown';
 async function visualPackApply(rows,{commit,missingOnly=false}={}){
   const write=async()=>{
     const cache=await caches.open('silva-user-visual-v1'),previous=[];
@@ -849,12 +1186,66 @@ async function visualPackApply(rows,{commit,missingOnly=false}={}){
 function visualLocalPanel(id,picker=false){
   const url=phase=>'./visual-local/'+id+'/'+phase+'.webp',unavailable=repWithoutFigures.has(id);
   const frames=['start','end'].map((phase,i)=>'<figure hidden><img hidden loading="lazy" class="visual-local-img" data-visual-src="'+url(phase)+'" alt="'+(i?'Posição final':'Posição inicial')+'"><figcaption>'+(i?'Final':'Inicial')+'</figcaption></figure>').join('');
-  const action='<div class="visual-download"><button class="full" data-action="repInstallExercise" data-arg="'+id+'" '+(unavailable?'hidden':repFigureDownloads.has(id)?'disabled':'')+'>Baixar figuras RepDB</button><small class="visual-download-status" role="status">'+(unavailable?'Sem figura RepDB para esta variante.':'')+'</small></div>';
+  const action='<div class="visual-download"><button class="full" data-action="repInstallExercise" data-arg="'+id+'" '+(unavailable?'hidden':repFigureDownloads.has(id)?'disabled':'')+'>Baixar figuras</button><small class="visual-download-status" role="status">'+(unavailable?'Sem figura disponível para esta variante.':'')+'</small></div>';
   const management=picker?'':'<details><summary>Gerenciar imagens</summary><label>Posição inicial<input type="file" data-visual-file="'+id+':start" accept="image/jpeg,image/png,image/webp"></label><label>Posição final<input type="file" data-visual-file="'+id+':end" accept="image/jpeg,image/png,image/webp"></label>'+btn('Remover figuras locais','visualRemove','full',id)+'</details>';
-  return '<div class="visual-local" data-exercise-id="'+id+'"><div class="visual-frames">'+frames+'</div>'+action+management+'<a class="visual-credit" href="https://repdb.co/" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a></div>';
+  return '<div class="visual-local" data-exercise-id="'+id+'"><div class="visual-frames">'+frames+'</div>'+action+management+'</div>';
 }
 async function visualInstall(input){const [id,phase]=input.dataset.visualFile.split(':'),file=input.files?.[0];if(!file)return;if(!MASTER_EXERCISES.some(x=>x.id===id)||!['start','end'].includes(phase)||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Imagem inválida ou maior que 5 MB');const bitmap=await createImageBitmap(file);try{const canvas=document.createElement('canvas'),scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.8));if(!blob||blob.type!=='image/webp')throw Error('Conversão WebP indisponível');await visualPackApply([{id,phase,blob,origin:'personal'}]);render();notify('Figura local salva.')}finally{bitmap.close()}}
-const visualObjectUrls=new Map();const visualHydrate=()=>{for(const [node,url] of visualObjectUrls){if(!node.isConnected){URL.revokeObjectURL(url);visualObjectUrls.delete(node)}}for(const img of document.querySelectorAll('img[data-visual-src]:not([data-visual-checked])')){img.dataset.visualChecked='1';caches.open('silva-user-visual-v1').then(c=>c.match(new URL(img.dataset.visualSrc,location.href))).then(async r=>{if(!r||!img.isConnected)return;const blob=await r.blob();if(!img.isConnected)return;const url=URL.createObjectURL(blob);visualObjectUrls.set(img,url);img.src=url;img.hidden=false;const figure=img.closest('figure');if(figure){figure.hidden=false;const caption=figure.querySelector('figcaption');const origin=visualOrigin(r.headers.get('X-Silva-Figure-Origin'));caption.append(' · '+({repdb:'RepDB',personal:'Pessoal',unknown:'Origem desconhecida'}[origin]))}const local=img.closest('.visual-local');if(local){local.classList.add('has-visual');const download=local.querySelector('[data-action="repInstallExercise"]');if(local.querySelectorAll('img[src]').length===2)download.hidden=true;else download.textContent='Completar figuras RepDB';const fallback=local.parentElement.querySelector('.visual-schematic');if(fallback)fallback.hidden=true;const unavailable=local.parentElement.querySelector('.visual-no-schema');if(unavailable)unavailable.hidden=true}}).catch(()=>{})}};new MutationObserver(visualHydrate).observe(document.getElementById('screen'),{childList:true,subtree:true});
+const visualObjectUrls=new Map();
+function figureCredit(link,label){
+  const credit=document.createElement('a');
+  credit.href=link;
+  credit.target='_blank';
+  credit.rel='noopener noreferrer';
+  credit.textContent=label;
+  return credit;
+}
+async function hydrateVisualFigure(cache,img){
+  const response=await cache.match(new URL(img.dataset.visualSrc,location.href));
+  if(!response||!img.isConnected)return;
+  const blob=await response.blob();
+  if(!img.isConnected)return;
+  const url=URL.createObjectURL(blob);
+  visualObjectUrls.set(img,url);
+  img.src=url;
+  img.hidden=false;
+  const figure=img.closest('figure'),local=figure.closest('.visual-local');
+  figure.hidden=false;
+  const caption=figure.querySelector('figcaption'),id=local.dataset.exerciseId;
+  const origin=visualOrigin(response.headers.get('X-Silva-Figure-Origin'));
+  if(origin==='wger'){
+    const source=wgerFigureLinks[id];
+    const link=source?'https://wger.de/en/exercise/'+source.exercise+'/view/':'https://wger.de/';
+    const label=source?source.author+' · wger · '+source.license:'wger';
+    img.alt='Referência de execução';
+    caption.replaceChildren(figureCredit(link,label));
+  }else{
+    caption.append(' · ');
+    if(origin==='repdb')caption.append(figureCredit('https://repdb.co/','RepDB'));
+    else if(origin==='free-exercise-db')caption.append(figureCredit('https://github.com/yuhonas/free-exercise-db','Free Exercise DB'));
+    else caption.append(origin==='personal'?'Pessoal':'Origem desconhecida');
+  }
+  local.classList.add('has-visual');
+  const download=local.querySelector('[data-action="repInstallExercise"]');
+  const required=repKnownPhases.get(id)||(wgerFigureLinks[id]?.paths.length===1?['start']:['start','end']);
+  download.hidden=repWithoutFigures.has(id)||required.every(phase=>local.querySelector('img[data-visual-src$="/'+phase+'.webp"][src]'));
+  download.textContent='Completar figuras';
+  const fallback=local.parentElement.querySelector('.visual-schematic');
+  if(fallback)fallback.hidden=true;
+}
+function visualHydrate(){
+  for(const [node,url] of visualObjectUrls){
+    if(!node.isConnected){URL.revokeObjectURL(url);visualObjectUrls.delete(node)}
+  }
+  const pending=document.querySelectorAll('img[data-visual-src]:not([data-visual-checked])');
+  if(!pending.length)return;
+  const cache=caches.open('silva-user-visual-v1');
+  for(const img of pending){
+    img.dataset.visualChecked='1';
+    cache.then(store=>hydrateVisualFigure(store,img)).catch(()=>{});
+  }
+}
+new MutationObserver(visualHydrate).observe(document.getElementById('screen'),{childList:true,subtree:true});
 document.addEventListener('change',e=>{if(e.target.matches('input[data-visual-file]')){const t=e.target;enqueue(async()=>{try{await visualInstall(t)}catch(err){notify(err.message,true)}})}});
 
 function visualMaster(e){const c=B.catalog.find(c=>c.id===e.catalogId);return e.masterId||c?.masterId||null}

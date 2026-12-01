@@ -57,3 +57,13 @@ A RepDB classifica 471 entradas adicionais como musculação, 88 como mobilidade
 A licença gratuita v1.0 permite uso dentro do aplicativo com atribuição visível e restringe a redistribuição do dataset. Os arquivos da fonte são obtidos pelo navegador e armazenados localmente mediante ação do usuário. As imagens são referências ilustradas. [Licença da RepDB](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md)
 
 Evidência dos pares históricos e dos IDs de localização. [Workflow RC19, job 142237180911](https://github.com/filipemrnd-wq/agente-silva-offline/actions/runs/46528883483/job/142237180911)
+
+## Cobertura da 10.4.2
+
+Foram encontrados 135 novos vínculos de figuras para exercícios originais, com base no movimento, no equipamento e na variante. Há 94 vínculos da RepDB, 33 do Free Exercise DB e 8 do wger. As entradas importadas e os IDs dos exercícios foram preservados.
+
+O lote dos exercícios originais oferece imagens para 246 entradas. A expansão oferece 598 entradas ilustradas, e um exercício original adicional conta com esquema local. São 845 das 914 entradas com alguma referência após instalar os lotes. O catálogo ainda tem 69 exercícios sem figura verificada. [Cobertura por exercício](cobertura-de-figuras-10.4.2.csv)
+
+- Links da RepDB continuam sujeitos à licença de dados e são baixados no navegador com atribuição. [Licença RepDB](https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md)
+- As fotografias do Free Exercise DB são baixadas da revisão fixada no código e convertidas localmente para WebP. [Fonte e licença Free Exercise DB](https://github.com/yuhonas/free-exercise-db/tree/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5)
+- O wger oferece imagens com licença Creative Commons e autoria registrada por arquivo. [Créditos das figuras wger](figuras/wger/README.md)

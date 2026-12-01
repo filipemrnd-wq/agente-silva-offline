@@ -122,3 +122,4 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .exercise-choice .intel-photo{max-height:112px;width:auto;object-fit:contain}
 .exercise-preview .visual-schematic{order:-1}
 .library-exercise:has(.visual-local.has-visual) .library-schematic-note{display:none}
+.visual-frames figcaption a{color:inherit;text-decoration:underline}
