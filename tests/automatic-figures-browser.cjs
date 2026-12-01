@@ -4,7 +4,8 @@ const { mkdirSync } = require('node:fs');
 const { join } = require('node:path');
 
 (async () => {
-  const engine = process.env.SILVA_TEST_BROWSER === 'webkit' ? webkit : chromium;
+  const useWebKit=process.env.SILVA_TEST_BROWSER==='webkit';
+  const engine=useWebKit?webkit:chromium;
   const browser = await engine.launch();
   let page;
   const screenshots = process.env.VISUAL_OUT || 'visual-evidence';
@@ -17,10 +18,27 @@ const { join } = require('node:path');
         return encode.call(this, callback, type === 'image/webp' ? 'image/png' : type, quality);
       };
     });
+    let webKitOffline=false;
+    if(useWebKit){
+      // WebKit's forced-offline protocol also disables reading local File/Blob URLs.
+      // Block HTTP while keeping local file and cache operations available.
+      await context.addInitScript(()=>{
+        Object.defineProperty(navigator,'onLine',{get:()=>sessionStorage.getItem('figureTestOffline')!=='1'});
+      });
+      await context.route(/^https?:/,route=>webKitOffline?route.abort('internetdisconnected'):route.fallback());
+    }
     page = await context.newPage();
+    async function setOffline(offline){
+      if(!useWebKit)return context.setOffline(offline);
+      webKitOffline=offline;
+      await page.evaluate(offline=>{
+        sessionStorage.setItem('figureTestOffline',offline?'1':'0');
+        window.dispatchEvent(new Event(offline?'offline':'online'));
+      },offline);
+    }
     await page.goto(process.env.SILVA_TEST_URL || 'http://127.0.0.1:8765/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await context.setOffline(true);
+    await setOffline(true);
     await page.evaluate(() => {window.noWebpBlob=true;nav('Biblioteca de exercícios')});
     await page.locator('#libraryQuery').fill('Supino articulado horizontal');
     const personal = page.locator('.library-exercise').filter({
@@ -43,7 +61,7 @@ const { join } = require('node:path');
     await page.locator('#routineQuery').fill('Supino articulado inclinado');
     const row = page.locator('.exercise-choice').filter({has:page.locator('[data-action="flowToggle"][data-arg="master:EX-0018"]')});
     await row.getByRole('button',{name:'Baixar figuras'}).waitFor();
-    await context.setOffline(false);
+    await setOffline(false);
     await row.getByText('Inicial · Free Exercise DB',{exact:true}).waitFor({timeout:12000});
     await row.getByText('Final · Free Exercise DB',{exact:true}).waitFor({timeout:12000});
     releaseCatalog();
@@ -66,8 +84,8 @@ const { join } = require('node:path');
     mkdirSync(screenshots,{recursive:true});
     await row.evaluate(element => element.scrollIntoView({block:'center'}));
     await page.screenshot({path:join(screenshots,'figuras-automaticas-390x844.png')});
-    await context.setOffline(true);
-    await page.reload();
+    await setOffline(true);
+    if(!useWebKit)await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && !!B);
     await page.evaluate(() => nav('Biblioteca de exercícios'));
     await page.locator('#libraryQuery').fill('Supino articulado inclinado');
@@ -125,7 +143,7 @@ const { join } = require('node:path');
         ?nativeTimeout(()=>{offset+=delay+10;handler(...args)},50)
         :nativeTimeout(handler,delay,...args);
     });
-    await context.setOffline(false);
+    await setOffline(false);
     await inline.getByText('Não foi possível baixar.',{exact:false}).waitFor();
     await inline.getByText('Inicial · Free Exercise DB',{exact:true}).waitFor();
     assert.equal(await page.evaluate(async () => {
