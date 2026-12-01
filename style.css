@@ -244,3 +244,19 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .workout-focus .flow-exercise:has(.flow-open-exercise) .flow-exercise-title h3{font-size:1rem}
 .flow-tools [aria-pressed=true],.flow-settings [aria-pressed=true]{color:#9cd0ff;border-color:#5c9ad4}
 .flow-completion-summary>.card{border:0;padding-inline:0;background:transparent}
+
+/* Smart Workout Builder */
+.routine-workspace{margin-block:12px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.routine-workspace>summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+.routine-week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-bottom:8px}
+.routine-week select{font-size:16px}
+.routine-editor-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-block:12px}
+.routine-editor-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.routine-editor-head small{display:block;margin-top:3px}
+.routine-editor-preview{flex:0 0 88px;min-width:0}
+.routine-editor-preview .visual-frames{width:100%;grid-template-columns:1fr}
+.routine-editor-preview .visual-frames img,.routine-editor-preview .visual-frames svg{height:75px}
+.routine-editor-preview .visual-frames figure:not([hidden])~figure,.routine-editor-preview .visual-frames figcaption,
+.routine-editor-preview .visual-download{display:none}
+.routine-editor-preview>.intel-photo{width:100%;height:75px}
+.routine-today h3{margin-top:0}
