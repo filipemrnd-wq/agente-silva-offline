@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Prepare exact baseline for visual evidence
         run: |
-          git fetch --depth=1 origin 0a3de1003e5b9ee4a7ff357025b3d991ff911bfe
+          git fetch --depth=1 origin 226a9a66102542cfb1df51a0f0aa4af5bd41d4d4
           mkdir -p /tmp/silva-baseline
           git archive FETCH_HEAD | tar -x -C /tmp/silva-baseline
       - name: Install test-only browser tooling
@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node tests/automatic-figures-browser.cjs
           node tests/figure-picker-browser.cjs
           node tests/figure-coverage-browser.cjs
           node tests/bundled-figures-browser.cjs
@@ -41,7 +42,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.4.3-before-after
+          name: silva-10.4.4-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
+
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install WebKit for the mobile figure regression
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps webkit
+      - name: Check automatic images with the PNG fallback
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: silva-10.4.4-webkit-figures
+          path: visual-evidence/
+          retention-days: 7

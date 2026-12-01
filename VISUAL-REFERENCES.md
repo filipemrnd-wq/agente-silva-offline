@@ -88,3 +88,20 @@ e vistas únicas. [Auditoria das 69 novas referências](figuras/biblioteca-10.4.
 - Open Exercise Art / Alex Mollard. Ilustrações geradas por IA e revisadas pelo acervo, com inspiração visual de Everkinetic (Greg Priday) e Workout Guide (Bryl Lim). Foram redimensionadas quando necessário e convertidas para WebP sob a mesma licença. [Créditos originais](https://github.com/AlexMollard/Open-Exercise-Art/blob/0f11ea4680746970e58b83448cdcdb64e4fc2793/ATTRIBUTION.md) · [Licença CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Everkinetic / Greg Priday. Ilustrações redimensionadas quando necessário e convertidas para WebP sob a mesma licença. [Acervo na revisão utilizada](https://github.com/everkinetic/data/tree/6f3ce86eb79b17e7bbaf588b7960149725bc8fc7) · [Licença CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Free Exercise DB / yuhonas, a partir de `wrkout/exercises.json` (Ollie Jennings). Fotografias redimensionadas e convertidas para WebP. [Declaração de domínio público do acervo](https://github.com/yuhonas/free-exercise-db/blob/f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/README.md) · [Unlicense](https://unlicense.org/)
+
+## Sincronização automática na 10.4.4
+
+Ao abrir a biblioteca ou a seleção de exercícios com internet, o aplicativo
+busca as figuras ausentes e prioriza as fichas visíveis. Enquanto essa tela
+estiver aberta, ele continua preenchendo o cache das demais fichas do catálogo
+instalado. O carregamento retoma quando a conexão volta. Com a economia de dados
+do navegador ativa, o botão manual continua disponível.
+
+A sincronização baixa referências diretamente das fontes licenciadas e preserva
+figuras já salvas, inclusive pessoais. Em navegadores que não codificam WebP,
+as fotos processadas podem ser guardadas em PNG. O backup de figuras conserva
+o formato original de cada arquivo salvo e aceita WebP, PNG e JPEG.
+
+No treino clássico, a lista de exercícios também sincroniza figuras enquanto
+estiver aberta. Remover imagens locais de uma ficha pausa o download automático
+para ela. O download manual continua disponível.
