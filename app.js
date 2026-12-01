@@ -1172,8 +1172,18 @@ function repPanel(){
 }
 function repDownloadFigure(path,name){return downloadWebpFigure(REPDB_ORIGIN+path,name)}
 async function downloadWebpFigure(url,name){
-  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
-  if(!response.ok)throw Error('Falha no download de '+name);
+  let response;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(30000)});
+      if(response.ok||response.status!==429&&response.status<500)break;
+    }catch(error){
+      if(attempt===2||!navigator.onLine)throw error;
+    }
+    if(attempt<2&&navigator.onLine)await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));
+    else break;
+  }
+  if(!response?.ok)throw Error('Falha no download de '+name);
   const blob=await response.blob();
   if(blob.type!=='image/webp'||blob.size>190000)throw Error('Figura incompatível: '+name);
   const bitmap=await createImageBitmap(blob);
