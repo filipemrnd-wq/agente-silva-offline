@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Prepare exact baseline for visual evidence
         run: |
-          git fetch --depth=1 origin 269b9cd551640739e6ca3e8058d6ce05815a1b33
+          git fetch --depth=1 origin 0a3de1003e5b9ee4a7ff357025b3d991ff911bfe
           mkdir -p /tmp/silva-baseline
           git archive FETCH_HEAD | tar -x -C /tmp/silva-baseline
       - name: Install test-only browser tooling
@@ -28,6 +28,8 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node tests/figure-picker-browser.cjs
           node tests/figure-coverage-browser.cjs
+          node tests/bundled-figures-browser.cjs
+          node tests/bundled-figures-update-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
         if: always()
@@ -39,7 +41,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.4.2-before-after
+          name: silva-10.4.3-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error

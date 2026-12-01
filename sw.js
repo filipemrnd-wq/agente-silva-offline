@@ -1,11 +1,21 @@
 'use strict';
-const RELEASE='10.4.2', BUILD=RELEASE+'-r1', CACHE='silva-offline-'+BUILD;
-const FILES=['./','./index.html','./style.css','./core.js','./intelligence.js','./visual-connect.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./849E9828-7801-4DA1-9517-59FC83E50C22.png'];
+importScripts('./figuras/biblioteca-10.4.3.js');
+const RELEASE='10.4.3', BUILD=RELEASE+'-r1', CACHE='silva-offline-'+BUILD;
+const FIGURES=new Map(Object.values(SILVA_BUNDLED_FIGURES).flatMap(entry=>entry.frames.map(frame=>[frame.path,frame.sha256])));
+const FILES=['./','./index.html','./style.css','./core.js','./intelligence.js','./visual-connect.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./849E9828-7801-4DA1-9517-59FC83E50C22.png',
+  './figuras/biblioteca-10.4.3.js',
+  ...FIGURES.keys()];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const responses=await Promise.all(FILES.map(async path=>{
     const request=new Request(new URL(path,self.registration.scope),{cache:'reload'});
     const response=await fetch(request);
-    if(!response.ok) throw Error('Incomplete release: '+path);
+    if(!response.ok)throw Error('Incomplete release: '+path);
+    const expected=FIGURES.get(path);
+    if(expected){
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()));
+      const hex=Array.from(digest,byte=>byte.toString(16).padStart(2,'0')).join('');
+      if(hex!==expected || !response.headers.get('content-type')?.startsWith('image/webp'))throw Error('Invalid figure: '+path);
+    }
     if(path==='./'||path==='./index.html'){
       if(!(await response.clone().text()).includes('name="silva-build" content="'+BUILD+'"'))throw Error('HTML release mismatch');
     }

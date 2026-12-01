@@ -1,5 +1,5 @@
-// silva-build: 10.4.2-r1
-'use strict';const SILVA_RELEASE='10.4.2';const C=Silva,$=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=x=>x?x.split('-').reverse().join('/'):'—',num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3}),today=()=>C.localDate(),btn=(label,action,cls='',arg='')=>`<button class="${cls}" data-action="${action}" data-arg="${esc(arg)}">${esc(label)}</button>`,go=(name,desc='')=>`<button class="listbtn" data-go="${esc(name)}"><div>${esc(name)}<small>${esc(desc)}</small></div>›</button>`,opt=(items,val)=>items.map(i=>`<option${i===val?' selected':''}>${esc(i)}</option>`).join(''),field=(label,key,val='',type='text',attrs='')=>`<label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(val)}" ${attrs}>`,card=x=>`<div class="card">${x}</div>`,tile=(n,v)=>`<div class="tile"><small>${esc(n)}</small><span class="value">${esc(v)}</span></div>`,bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,read=k=>$('#'+k)?.value??'',numeric=k=>read(k).trim()===''?null:Number(read(k).replace(',','.'));let db,B,screen='Treinar',busy=false,view={period:'Semana',date:today(),metric:'Exercícios',group:'Todos',strengthName:'',unit:'',range:'Todas',query:'',filter:'Planejados',active:0,bodyMetric:'weight',recordId:'',catalogId:''};const notify=(msg,error=false)=>{$('#status').innerHTML=`<div class="notice ${error?'error':''}">${esc(msg)}</div>`};function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('agente-silva-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function get(){return new Promise((res,rej)=>{let t=db.transaction('state'),r=t.objectStore('state').get('main');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function put(b,expected,recovery=null){return new Promise((res,rej)=>{let t=db.transaction('state','readwrite'),s=t.objectStore('state'),r=s.get('main');r.onsuccess=()=>{if((r.result?.revision??0)!==expected){t.abort();return}if(recovery)s.put(recovery,'preRestore');s.put(b,'main')};t.oncomplete=()=>res();t.onabort=()=>rej(Error('Não foi possível salvar. Outra janela pode ter alterado a base. Reabra a aplicação.'));t.onerror=()=>rej(t.error)})}async function commit(next,recovery=null){C.validate(next);const old=B.revision;next.revision=Math.max(next.revision,old+1);await put(next,old,recovery);B=next}async function edit(fn){let n=C.clone(B);fn(n);await commit(n)}function audit(b,type,before,after,reason){b.audit.push({id:C.id('AUD'),at:new Date().toISOString(),type,before,after,reason})}function nav(name){screen=name;view.recordId='';render();if(['Meus dados','Atualizações'].includes(name))refreshRecoveryPoints().catch(()=>{});window.scrollTo(0,0)}function latest(list){return list.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}function selectedSessions(){return C.filter(B,view.date,view.period)}function periodUI(){return `<div class="grid">${['Semana','Mês','Total'].map(p=>btn(p,'period',view.period===p?'active':'',p)).join('')}</div>${view.period==='Total'?'':field('Data de referência','periodDate',view.date,'date')}<p class="muted">${C.bounds(view.date,view.period).map(fmt).join(' a ').replace('31/12/9999','hoje')}</p>`}function ring(p,label){return `<svg class="ring" viewBox="0 0 110 110" role="img" aria-label="${esc(label)}"><circle cx="55" cy="55" r="44" fill="none" stroke="#515151" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#ff8126" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(100,p)*2.7646} 276.46" transform="rotate(-90 55 55)"/><text x="55" y="60">${esc(label)}</text><text class="sub" x="55" y="77">DA META</text></svg>`}function weekCard(date=today(),editable=true){let [a,z]=C.bounds(date,'Semana'),dates=new Set(B.sessions.filter(s=>s.date>=a&&s.date<=z).map(s=>s.date)),goal=B.goals.weeklySince&&z<B.goals.weeklySince?null:B.goals.weekly,p=goal?Math.round(dates.size/goal*100):0;return card(`<div class="row"><h3 style="margin:0">Minha semana</h3><small>${fmt(a).slice(0,5)} – ${fmt(z).slice(0,5)}</small></div><div class="row" style="justify-content:flex-start;margin:12px 0">${goal?ring(p,p+'%'):''}<div><small>Consistência semanal</small><span class="value">${dates.size}${goal?' de '+goal:''}</span><small>Dias treinados</small><p class="accent">${goal?dates.size>=goal?'Meta atingida':'Faltam '+(goal-dates.size)+' dias':'Meta não cadastrada'}</p></div></div><div class="week">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{let dt=new Date(a+'T12:00:00');dt.setDate(dt.getDate()+i);let done=dates.has(C.localDate(dt));return `<div><small>${d}</small><b class="${done?'done':''}" aria-label="${done?'Treino registrado':'Sem registro'}">${done?'✓':'–'}</b></div>`}).join('')}</div>${editable?btn(goal?'Editar meta semanal':'Definir meta semanal','goto','full','Meta semanal'):''}`)}function muscleIntensity(count,max){return count<=0||max<=0?'#484848':count/max<=1/3?'#99552d':count/max<=2/3?'#cf7138':'#ffad70'}
+// silva-build: 10.4.3-r1
+'use strict';const SILVA_RELEASE='10.4.3';const C=Silva,$=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=x=>x?x.split('-').reverse().join('/'):'—',num=x=>Number(x).toLocaleString('pt-BR',{maximumFractionDigits:3}),today=()=>C.localDate(),btn=(label,action,cls='',arg='')=>`<button class="${cls}" data-action="${action}" data-arg="${esc(arg)}">${esc(label)}</button>`,go=(name,desc='')=>`<button class="listbtn" data-go="${esc(name)}"><div>${esc(name)}<small>${esc(desc)}</small></div>›</button>`,opt=(items,val)=>items.map(i=>`<option${i===val?' selected':''}>${esc(i)}</option>`).join(''),field=(label,key,val='',type='text',attrs='')=>`<label for="${key}">${label}</label><input id="${key}" type="${type}" value="${esc(val)}" ${attrs}>`,card=x=>`<div class="card">${x}</div>`,tile=(n,v)=>`<div class="tile"><small>${esc(n)}</small><span class="value">${esc(v)}</span></div>`,bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,read=k=>$('#'+k)?.value??'',numeric=k=>read(k).trim()===''?null:Number(read(k).replace(',','.'));let db,B,screen='Treinar',busy=false,view={period:'Semana',date:today(),metric:'Exercícios',group:'Todos',strengthName:'',unit:'',range:'Todas',query:'',filter:'Planejados',active:0,bodyMetric:'weight',recordId:'',catalogId:''};const notify=(msg,error=false)=>{$('#status').innerHTML=`<div class="notice ${error?'error':''}">${esc(msg)}</div>`};function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('agente-silva-local',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}function get(){return new Promise((res,rej)=>{let t=db.transaction('state'),r=t.objectStore('state').get('main');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}function put(b,expected,recovery=null){return new Promise((res,rej)=>{let t=db.transaction('state','readwrite'),s=t.objectStore('state'),r=s.get('main');r.onsuccess=()=>{if((r.result?.revision??0)!==expected){t.abort();return}if(recovery)s.put(recovery,'preRestore');s.put(b,'main')};t.oncomplete=()=>res();t.onabort=()=>rej(Error('Não foi possível salvar. Outra janela pode ter alterado a base. Reabra a aplicação.'));t.onerror=()=>rej(t.error)})}async function commit(next,recovery=null){C.validate(next);const old=B.revision;next.revision=Math.max(next.revision,old+1);await put(next,old,recovery);B=next}async function edit(fn){let n=C.clone(B);fn(n);await commit(n)}function audit(b,type,before,after,reason){b.audit.push({id:C.id('AUD'),at:new Date().toISOString(),type,before,after,reason})}function nav(name){screen=name;view.recordId='';render();if(['Meus dados','Atualizações'].includes(name))refreshRecoveryPoints().catch(()=>{});window.scrollTo(0,0)}function latest(list){return list.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]}function selectedSessions(){return C.filter(B,view.date,view.period)}function periodUI(){return `<div class="grid">${['Semana','Mês','Total'].map(p=>btn(p,'period',view.period===p?'active':'',p)).join('')}</div>${view.period==='Total'?'':field('Data de referência','periodDate',view.date,'date')}<p class="muted">${C.bounds(view.date,view.period).map(fmt).join(' a ').replace('31/12/9999','hoje')}</p>`}function ring(p,label){return `<svg class="ring" viewBox="0 0 110 110" role="img" aria-label="${esc(label)}"><circle cx="55" cy="55" r="44" fill="none" stroke="#515151" stroke-width="10"/><circle cx="55" cy="55" r="44" fill="none" stroke="#ff8126" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(100,p)*2.7646} 276.46" transform="rotate(-90 55 55)"/><text x="55" y="60">${esc(label)}</text><text class="sub" x="55" y="77">DA META</text></svg>`}function weekCard(date=today(),editable=true){let [a,z]=C.bounds(date,'Semana'),dates=new Set(B.sessions.filter(s=>s.date>=a&&s.date<=z).map(s=>s.date)),goal=B.goals.weeklySince&&z<B.goals.weeklySince?null:B.goals.weekly,p=goal?Math.round(dates.size/goal*100):0;return card(`<div class="row"><h3 style="margin:0">Minha semana</h3><small>${fmt(a).slice(0,5)} – ${fmt(z).slice(0,5)}</small></div><div class="row" style="justify-content:flex-start;margin:12px 0">${goal?ring(p,p+'%'):''}<div><small>Consistência semanal</small><span class="value">${dates.size}${goal?' de '+goal:''}</span><small>Dias treinados</small><p class="accent">${goal?dates.size>=goal?'Meta atingida':'Faltam '+(goal-dates.size)+' dias':'Meta não cadastrada'}</p></div></div><div class="week">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map((d,i)=>{let dt=new Date(a+'T12:00:00');dt.setDate(dt.getDate()+i);let done=dates.has(C.localDate(dt));return `<div><small>${d}</small><b class="${done?'done':''}" aria-label="${done?'Treino registrado':'Sem registro'}">${done?'✓':'–'}</b></div>`}).join('')}</div>${editable?btn(goal?'Editar meta semanal':'Definir meta semanal','goto','full','Meta semanal'):''}`)}function muscleIntensity(count,max){return count<=0||max<=0?'#484848':count/max<=1/3?'#99552d':count/max<=2/3?'#cf7138':'#ffad70'}
 function muscleStats(sessions,metric){const rows=C.distribution(sessions),key=metric==='Exercícios'?'exercises':'sets',max=Math.max(0,...rows.map(r=>r[key])),total=rows.reduce((s,r)=>s+r[key],0);return {rows,key,max,total,counts:Object.fromEntries(rows.map(r=>[r.group,r[key]]))}}
 function exerciseKey(e){return JSON.stringify([e.catalogId||null,e.name,e.group])}
 function strengthChoices(sessions){const m=new Map();for(const s of sessions)for(const e of s.exercises)if(!m.has(exerciseKey(e)))m.set(exerciseKey(e),{key:exerciseKey(e),name:e.name,group:e.group,id:e.catalogId||null});return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.group.localeCompare(b.group))}
@@ -1184,9 +1184,9 @@ async function visualPackApply(rows,{commit,missingOnly=false}={}){
 
 
 function visualLocalPanel(id,picker=false){
-  const url=phase=>'./visual-local/'+id+'/'+phase+'.webp',unavailable=repWithoutFigures.has(id);
+  const url=phase=>'./visual-local/'+id+'/'+phase+'.webp',bundled=!!SILVA_BUNDLED_FIGURES[id],unavailable=repWithoutFigures.has(id);
   const frames=['start','end'].map((phase,i)=>'<figure hidden><img hidden loading="lazy" class="visual-local-img" data-visual-src="'+url(phase)+'" alt="'+(i?'Posição final':'Posição inicial')+'"><figcaption>'+(i?'Final':'Inicial')+'</figcaption></figure>').join('');
-  const action='<div class="visual-download"><button class="full" data-action="repInstallExercise" data-arg="'+id+'" '+(unavailable?'hidden':repFigureDownloads.has(id)?'disabled':'')+'>Baixar figuras</button><small class="visual-download-status" role="status">'+(unavailable?'Sem figura disponível para esta variante.':'')+'</small></div>';
+  const action='<div class="visual-download"><button class="full" data-action="repInstallExercise" data-arg="'+id+'" '+(bundled||unavailable?'hidden':repFigureDownloads.has(id)?'disabled':'')+'>Baixar figuras</button><small class="visual-download-status" role="status">'+(!bundled&&unavailable?'Sem figura disponível para esta variante.':'')+'</small></div>';
   const management=picker?'':'<details><summary>Gerenciar imagens</summary><label>Posição inicial<input type="file" data-visual-file="'+id+':start" accept="image/jpeg,image/png,image/webp"></label><label>Posição final<input type="file" data-visual-file="'+id+':end" accept="image/jpeg,image/png,image/webp"></label>'+btn('Remover figuras locais','visualRemove','full',id)+'</details>';
   return '<div class="visual-local" data-exercise-id="'+id+'"><div class="visual-frames">'+frames+'</div>'+action+management+'</div>';
 }
@@ -1201,19 +1201,45 @@ function figureCredit(link,label){
   return credit;
 }
 async function hydrateVisualFigure(cache,img){
-  const response=await cache.match(new URL(img.dataset.visualSrc,location.href));
-  if(!response||!img.isConnected)return;
+  if(!img.isConnected)return;
+  const figure=img.closest('figure'),local=figure.closest('.visual-local'),id=local.dataset.exerciseId;
+  const entry=SILVA_BUNDLED_FIGURES[id];
+  let response=await cache.match(new URL(img.dataset.visualSrc,location.href));
+  let bundled=false;
+  if(!response&&img.isConnected&&entry){
+    const frame=entry.frames.find(item=>img.dataset.visualSrc.endsWith('/'+item.phase+'.webp'));
+    if(frame){
+      try{
+        response=await fetch(frame.path);
+        if(!response.ok)throw Error('Figura indisponível');
+        const bitmap=await createImageBitmap(await response.clone().blob());
+        bitmap.close();
+        bundled=true;
+      }catch{
+        if(img.isConnected)local.querySelector('.visual-download-status').textContent='Não foi possível carregar esta figura.';
+        return;
+      }
+    }
+  }
+  if(!response?.ok||!img.isConnected)return;
   const blob=await response.blob();
   if(!img.isConnected)return;
   const url=URL.createObjectURL(blob);
   visualObjectUrls.set(img,url);
   img.src=url;
   img.hidden=false;
-  const figure=img.closest('figure'),local=figure.closest('.visual-local');
   figure.hidden=false;
-  const caption=figure.querySelector('figcaption'),id=local.dataset.exerciseId;
+  const caption=figure.querySelector('figcaption');
   const origin=visualOrigin(response.headers.get('X-Silva-Figure-Origin'));
-  if(origin==='wger'){
+  if(bundled){
+    const source=SILVA_BUNDLED_SOURCES[entry.source];
+    if(entry.frames.length===1){
+      img.alt='Referência de execução';
+      caption.textContent='Referência';
+    }
+    caption.append(' · ');
+    caption.append(source.link?figureCredit(source.link,source.label):source.label);
+  }else if(origin==='wger'){
     const source=wgerFigureLinks[id];
     const link=source?'https://wger.de/en/exercise/'+source.exercise+'/view/':'https://wger.de/';
     const label=source?source.author+' · wger · '+source.license:'wger';
@@ -1228,7 +1254,7 @@ async function hydrateVisualFigure(cache,img){
   local.classList.add('has-visual');
   const download=local.querySelector('[data-action="repInstallExercise"]');
   const required=repKnownPhases.get(id)||(wgerFigureLinks[id]?.paths.length===1?['start']:['start','end']);
-  download.hidden=repWithoutFigures.has(id)||required.every(phase=>local.querySelector('img[data-visual-src$="/'+phase+'.webp"][src]'));
+  download.hidden=!!entry||repWithoutFigures.has(id)||required.every(phase=>local.querySelector('img[data-visual-src$="/'+phase+'.webp"][src]'));
   download.textContent='Completar figuras';
   const fallback=local.parentElement.querySelector('.visual-schematic');
   if(fallback)fallback.hidden=true;
