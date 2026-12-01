@@ -320,7 +320,7 @@ const wgerFigureLinks={
     ]
   },
   "EX-0106": {
-    "author": "Comunidade wger",
+    "author": "Autor não informado",
     "exercise": 2681,
     "license": "CC BY-SA 4.0",
     "paths": [

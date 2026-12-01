@@ -23,15 +23,24 @@ const { chromium } = require('playwright');
     await verifyDownload('Supino declinado com halteres', 'Free Exercise DB');
     await page.locator('#libraryQuery').fill('Agachamento pendular');
     const pendulum = page.locator('.library-exercise').filter({ has: page.getByText('Agachamento pendular', { exact: true }) });
-    const imageUrl = '**/figuras/wger/EX-0183-0.webp';
-    await context.route(imageUrl, route => route.fulfill({ contentType: 'image/webp', body: 'invalid WebP' }));
+    const restoreFetch = await page.evaluateHandle(() => {
+      const originalFetch = window.fetch;
+      window.fetch = (input, options) => {
+        if (String(input).endsWith('/figuras/wger/EX-0183-0.webp')) {
+          return Promise.resolve(new Response('invalid WebP', { headers: { 'Content-Type': 'image/webp' } }));
+        }
+        return originalFetch(input, options);
+      };
+      return () => { window.fetch = originalFetch; };
+    });
     await pendulum.getByRole('button', { name: 'Baixar figuras' }).click();
     await pendulum.getByText('Não foi possível baixar. Verifique a conexão e tente novamente.').waitFor();
     assert.equal(await page.evaluate(async () => {
       const cache = await caches.open('silva-user-visual-v1');
       return !!await cache.match(visualCacheKey('EX-0183', 'start'));
     }), false);
-    await context.unroute(imageUrl);
+    await restoreFetch.evaluate(restore => restore());
+    await restoreFetch.dispose();
     await pendulum.getByRole('button', { name: 'Baixar figuras' }).click();
     await pendulum.getByRole('link', { name: /polloperro.*CC BY-SA 4.0/ }).waitFor();
     assert.equal(await pendulum.locator('[data-action="repInstallExercise"]').isVisible(), false);
