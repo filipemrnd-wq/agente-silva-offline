@@ -270,3 +270,14 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 #gymAudit li{margin-block:8px;overflow-wrap:anywhere}
 .gym-settings{margin:12px 0;padding:7px 10px 12px;min-inline-size:0;border:1px solid var(--border);border-radius:var(--radius)}
 .gym-settings legend{padding-inline:6px}
+
+/* Performance comparisons */
+.comparison-ranges{margin-block:14px}
+.comparison-ranges div{display:grid;gap:4px;padding:8px;border:1px solid var(--border);border-radius:8px}
+.comparison-ranges b{font-size:.9rem}
+.comparison-table{margin-block:15px;max-width:100%;overflow:auto}
+.comparison-table table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:start;font-size:.88rem}
+.comparison-table caption{text-align:start;color:var(--text);font-weight:750;font-size:1rem;margin-bottom:6px}
+.comparison-table th,.comparison-table td{padding:7px 4px;border-bottom:1px solid var(--border);text-align:start;overflow-wrap:anywhere}
+.comparison-table th:first-child{width:34%}
+.comparison-table th[scope=row]{font-weight:600}
