@@ -51,7 +51,7 @@ server.serve_forever()
     page.on('dialog', dialog => dialog.accept());
     await page.goto('http://127.0.0.1:' + port + '/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller && typeof B !== 'undefined' && !!B);
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.2');
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
     const snapshot = await page.evaluate(async () => {
       const data = C.empty();
       data.catalog = [{id:'MIGRATION-APPARATUS',masterId:'EX-0037',name:'Remada do teste',group:'Costas',equipment:'Barra',number:'3',type:'Barra',aliases:[],settings:{seat:'3'}}];
@@ -87,16 +87,16 @@ server.serve_forever()
       return rejected;
     });
     assert.equal(invalid, 'redundant');
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.2');
-    assert.equal(await page.evaluate(() => caches.has('silva-offline-10.4.3-r1')), false);
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
+    assert.equal(await page.evaluate(() => caches.has('silva-offline-10.4.4-r1')), false);
     await fs.unlink(path.join(root,'corrupt'));
 
     await page.evaluate(() => nav('Atualizações'));
     await page.locator('[data-action="checkUpdate"]').click();
     await page.locator('[data-action="applyUpdate"]').waitFor();
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.2');
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
     await page.locator('[data-action="applyUpdate"]').click();
-    await page.waitForFunction(() => typeof SILVA_RELEASE !== 'undefined' && SILVA_RELEASE === '10.4.3' && !!B);
+    await page.waitForFunction(() => typeof SILVA_RELEASE !== 'undefined' && SILVA_RELEASE === '10.4.4' && !!B);
     await context.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && B?.sessions.length === 1);
@@ -112,7 +112,7 @@ server.serve_forever()
     await row.getByText('Inicial · Pessoal',{exact:true}).waitFor();
     await row.getByText('Final · Esquema Silva',{exact:true}).waitFor();
     assert.deepEqual(errors,[]);
-    console.log('PASS: WebP inválido rejeitado antes da atualização, 10.4.2 → 10.4.3, confirmação da atualização, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
+    console.log('PASS: WebP inválido rejeitado antes da atualização, 10.4.3 → 10.4.4, confirmação da atualização, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
   } finally {
     await browser?.close();
     if(server && server.exitCode===null){

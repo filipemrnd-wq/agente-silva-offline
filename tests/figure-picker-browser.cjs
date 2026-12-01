@@ -7,6 +7,7 @@ const { join } = require('node:path');
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => Object.defineProperty(navigator, 'connection', {value:{saveData:true}}));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

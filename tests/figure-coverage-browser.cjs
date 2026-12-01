@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addInitScript(() => Object.defineProperty(navigator, 'connection', {value:{saveData:true}}));
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:8765/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
