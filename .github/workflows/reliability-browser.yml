@@ -40,6 +40,7 @@ jobs:
           SILVA_PREVIOUS_RELEASE=10.4.4 SILVA_BASELINE=/tmp/silva-10.4.4 node tests/bundled-figures-update-browser.cjs
           SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
           node tests/quality-browser.cjs
+          node tests/training-focus-browser.cjs
           node tests/smart-training-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
@@ -75,6 +76,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/quality-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/training-focus-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()

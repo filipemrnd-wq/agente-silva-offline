@@ -1,6 +1,6 @@
 'use strict';
 importScripts('./figuras/biblioteca-10.4.3.js');
-const RELEASE='10.5.1', BUILD=RELEASE+'-r1', CACHE='silva-offline-'+BUILD;
+const RELEASE='10.6.0', BUILD=RELEASE+'-r1', CACHE='silva-offline-'+BUILD;
 const FIGURES=new Map(Object.values(SILVA_BUNDLED_FIGURES).flatMap(entry=>entry.frames.map(frame=>[frame.path,frame.sha256])));
 const FILES=['./','./index.html','./style.css','./core.js','./intelligence.js','./visual-connect.js','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./849E9828-7801-4DA1-9517-59FC83E50C22.png',
   './figuras/biblioteca-10.4.3.js',

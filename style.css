@@ -228,3 +228,19 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .flow-equipment>button{flex:none;white-space:nowrap}
 .flow-series-actions button{font-size:.85rem;padding-inline:6px}
 .smart-dock .flow-dock-rest:not(.has-rest) .flow-rest-mini strong{color:var(--muted)}
+
+/* Smart Training Focus */
+.flow-history{margin-block:8px;color:var(--muted);font-size:.88rem}
+.flow-history summary{cursor:pointer}
+.flow-history ol,.flow-history ul{margin:6px 0;padding-inline-start:24px}
+.flow-history li{padding-block:4px;line-height:1.4}
+.flow-history time{font-weight:650;color:var(--text)}
+.flow-history li small{display:block}
+.flow-history h4{margin:12px 0 2px}
+.flow-open-exercise{margin-top:7px;width:100%}
+.workout-focus .flow-exercise:has(.flow-open-exercise){padding:8px 10px}
+.workout-focus .flow-exercise:has(.flow-open-exercise) .flow-exercise-head{grid-template-columns:56px minmax(0,1fr)}
+.workout-focus .flow-exercise:has(.flow-open-exercise) .flow-figure-slot{width:56px;height:56px}
+.workout-focus .flow-exercise:has(.flow-open-exercise) .flow-exercise-title h3{font-size:1rem}
+.flow-tools [aria-pressed=true],.flow-settings [aria-pressed=true]{color:#9cd0ff;border-color:#5c9ad4}
+.flow-completion-summary>.card{border:0;padding-inline:0;background:transparent}
