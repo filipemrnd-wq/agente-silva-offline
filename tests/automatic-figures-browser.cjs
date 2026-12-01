@@ -6,6 +6,8 @@ const { join } = require('node:path');
 (async () => {
   const engine = process.env.SILVA_TEST_BROWSER === 'webkit' ? webkit : chromium;
   const browser = await engine.launch();
+  let page;
+  const screenshots = process.env.VISUAL_OUT || 'visual-evidence';
   try {
     const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true});
     await context.addInitScript(() => {
@@ -15,7 +17,7 @@ const { join } = require('node:path');
         return encode.call(this, callback, type === 'image/webp' ? 'image/png' : type, quality);
       };
     });
-    const page = await context.newPage();
+    page = await context.newPage();
     await page.goto(process.env.SILVA_TEST_URL || 'http://127.0.0.1:8765/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);
@@ -61,7 +63,6 @@ const { join } = require('node:path');
       return (await cache.match(visualCacheKey('EX-0017','start'))).headers.get('X-Silva-Figure-Origin');
     });
     assert.equal(priority,'personal');
-    const screenshots = process.env.VISUAL_OUT || 'visual-evidence';
     mkdirSync(screenshots,{recursive:true});
     await row.evaluate(element => element.scrollIntoView({block:'center'}));
     await page.screenshot({path:join(screenshots,'figuras-automaticas-390x844.png')});
@@ -72,10 +73,12 @@ const { join } = require('node:path');
     await page.locator('#libraryQuery').fill('Supino articulado inclinado');
     const entry=page.locator('.library-exercise').filter({has:page.getByText('Supino articulado inclinado',{exact:true})});
     await entry.getByText('Inicial · Free Exercise DB',{exact:true}).waitFor();
-    assert.equal(await entry.locator('img[src^="blob:"]').first().evaluate(async img => {
-      await img.decode();
-      return img.naturalWidth > 0;
-    }),true);
+    const offlineImage=entry.locator('img[src^="blob:"]').first();
+    await offlineImage.scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const img=document.querySelector('.library-exercise .visual-local[data-exercise-id="EX-0018"] img[src^="blob:"]');
+      return img?.complete&&img.naturalWidth>0;
+    });
     const snapshot = await page.evaluate(async () => {
       const pack = await visualPackSnapshot();
       const images = pack.images.filter(item => item.id === 'EX-0018');
@@ -132,6 +135,19 @@ const { join } = require('node:path');
         !await cache.match(visualCacheKey('EX-0017','end'));
     }),true);
     console.log('PASS: automatic resume, transient retry, classic selector, intentional removal, personal priority, PNG fallback and exact offline backup.');
+  } catch(error) {
+    if(page){
+      mkdirSync(screenshots,{recursive:true});
+      await page.screenshot({path:join(screenshots,'erro-figuras-automaticas.png')}).catch(()=>{});
+      console.error('Figure test state:',await page.evaluate(async()=>{
+        const cache=await caches.open('silva-user-visual-v1');
+        const photo=await cache.match(visualCacheKey('EX-0017','start'));
+        return {screen,online:navigator.onLine,status:document.querySelector('#status')?.textContent,
+          personalType:photo?.headers.get('Content-Type'),personalBytes:photo&&((await photo.blob()).size),
+          bitmapDecoder:typeof createImageBitmap,library:document.body.innerText.slice(-650)};
+      }).catch(()=>null));
+    }
+    throw error;
   } finally {
     await browser.close();
   }
