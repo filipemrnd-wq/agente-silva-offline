@@ -168,7 +168,7 @@ function flowNavigation(d){
     return '<option value="'+i+'" '+(i===active?'selected':'')+'>'+esc((i+1)+'. '+e.name+' · '+label)+'</option>';
   }).join('');
   return '<div id="flowNavigation" class="flow-navigation"><label for="flowJump">Ir para exercício</label><div>'+
-    '<select id="flowJump">'+options+'</select>'+
+    '<div class="flow-nav-select"><select id="flowJump">'+options+'</select></div>'+
     (next&&next.index!==active?btn('Próximo pendente','flowJump','',next.index):'')+'</div></div>';
 }
 function flowRestState(d,now=Date.now()){

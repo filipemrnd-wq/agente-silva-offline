@@ -135,7 +135,9 @@ footer{font-size:11px;letter-spacing:1px;color:#aaa;margin-top:24px}.notice{bord
 .flow-navigation{margin:12px 0}
 .flow-navigation label{margin:0 0 4px;color:var(--muted);font-size:.8rem}
 .flow-navigation>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.flow-navigation select{width:100%;font-size:16px;min-width:0;text-align:start}
+.flow-nav-select{min-width:0;overflow:hidden}
+.flow-navigation select{width:100%;font-size:16px;min-width:0;text-align:start;text-overflow:ellipsis}
+.flow-navigation select:focus-visible{outline-offset:-2px}
 .flow-navigation button,.flow-tools button,.flow-training .v10-session-top button{font-size:13px;padding-inline:8px}
 .flow-tools{justify-content:start;gap:8px}
 .flow-exercise{padding:12px;scroll-margin-block-start:12px}
