@@ -13,11 +13,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Prepare exact baseline for visual evidence
+      - name: Prepare exact baselines for upgrade and visual evidence
         run: |
           git fetch --depth=1 origin 226a9a66102542cfb1df51a0f0aa4af5bd41d4d4
           mkdir -p /tmp/silva-baseline
           git archive FETCH_HEAD | tar -x -C /tmp/silva-baseline
+          git fetch --depth=1 origin 4a40a675ceef3a9c17d439d3a6186213c3b79b9c
+          mkdir -p /tmp/silva-10.4.4
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-10.4.4
       - name: Install test-only browser tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -31,18 +34,21 @@ jobs:
           node tests/figure-coverage-browser.cjs
           node tests/bundled-figures-browser.cjs
           node tests/bundled-figures-update-browser.cjs
+          SILVA_PREVIOUS_RELEASE=10.4.4 SILVA_BASELINE=/tmp/silva-10.4.4 node tests/bundled-figures-update-browser.cjs
+          node tests/smart-training-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
         if: always()
         run: |
           curl -fsS http://127.0.0.1:8765/ >/dev/null || (python3 -m http.server 8765 --bind 127.0.0.1 &)
-          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/silva-baseline &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/silva-10.4.4 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          SILVA_SMART_BASELINE=1 SILVA_TEST_URL=http://127.0.0.1:8766/ node tests/smart-training-browser.cjs
           node tests/visual-compare.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.4.4-before-after
+          name: silva-10.5-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
@@ -63,9 +69,10 @@ jobs:
           python3 -m http.server 8765 --bind 127.0.0.1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.4.4-webkit-figures
+          name: silva-10.5-webkit
           path: visual-evidence/
           retention-days: 7

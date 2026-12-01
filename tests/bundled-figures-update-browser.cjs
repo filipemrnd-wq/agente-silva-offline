@@ -6,6 +6,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+const previousRelease = process.env.SILVA_PREVIOUS_RELEASE || '10.4.3';
+const release = '10.5.0';
+
 const python = `
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -51,11 +54,16 @@ server.serve_forever()
     page.on('dialog', dialog => dialog.accept());
     await page.goto('http://127.0.0.1:' + port + '/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller && typeof B !== 'undefined' && !!B);
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
     const snapshot = await page.evaluate(async () => {
       const data = C.empty();
       data.catalog = [{id:'MIGRATION-APPARATUS',masterId:'EX-0037',name:'Remada do teste',group:'Costas',equipment:'Barra',number:'3',type:'Barra',aliases:[],settings:{seat:'3'}}];
       data.sessions = [{id:'MIGRATION-SESSION',date:C.START,generalWarmup:false,notes:'Fixture teste',groups:['Costas'],exercises:[{name:data.catalog[0].name,group:'Costas',catalogId:data.catalog[0].id,masterId:'EX-0037',sets:[{load:57.5,reps:8,unit:'kg',warmup:false,rir:null,note:''}]}]}];
+      data.routines = [{
+        id:'MIGRATION-ROUTINE',name:'Ficha anterior',version:1,updatedAt:new Date().toISOString(),
+        exercises:[{name:data.catalog[0].name,group:'Costas',catalogId:data.catalog[0].id,plan:[{load:57.5,reps:8,unit:'kg',warmup:false}]}],
+        versions:[]
+      }];
       C.validate(data);
       await new Promise((resolve,reject) => {
         const tx = db.transaction('state','readwrite');
@@ -87,32 +95,40 @@ server.serve_forever()
       return rejected;
     });
     assert.equal(invalid, 'redundant');
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
-    assert.equal(await page.evaluate(() => caches.has('silva-offline-10.4.4-r1')), false);
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
+    assert.equal(await page.evaluate(version => caches.has('silva-offline-'+version+'-r1'), release), false);
     await fs.unlink(path.join(root,'corrupt'));
 
     await page.evaluate(() => nav('Atualizações'));
     await page.locator('[data-action="checkUpdate"]').click();
     await page.locator('[data-action="applyUpdate"]').waitFor();
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), '10.4.3');
+    assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
     await page.locator('[data-action="applyUpdate"]').click();
-    await page.waitForFunction(() => typeof SILVA_RELEASE !== 'undefined' && SILVA_RELEASE === '10.4.4' && !!B);
+    await page.waitForFunction(version => typeof SILVA_RELEASE !== 'undefined' && SILVA_RELEASE === version && !!B, release);
     await context.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && B?.sessions.length === 1);
     const after = await page.evaluate(async () => ({main:B,point:await readUpdatePoint(),images:(await visualPackSnapshot()).images}));
     assert.deepEqual(after.main.sessions,snapshot.data.sessions);
     assert.deepEqual(after.main.catalog,snapshot.data.catalog);
+    assert.deepEqual(after.main.routines,snapshot.data.routines);
     assert.deepEqual(after.point.data.sessions,snapshot.data.sessions);
     assert.deepEqual(after.point.data.catalog,snapshot.data.catalog);
+    assert.deepEqual(after.point.data.routines,snapshot.data.routines);
     assert.deepEqual(after.images,snapshot.visual);
     await page.evaluate(() => nav('Biblioteca de exercícios'));
     await page.locator('#libraryQuery').fill('Remada unilateral com barra');
     const row = page.locator('.library-exercise').filter({has:page.getByText('Remada unilateral com barra',{exact:true})});
     await row.getByText('Inicial · Pessoal',{exact:true}).waitFor();
     await row.getByText('Final · Esquema Silva',{exact:true}).waitFor();
+    await page.evaluate(() => nav('Treinar'));
+    await page.locator('[data-action="startRoutine"][data-arg="MIGRATION-ROUTINE"]').click();
+    await page.waitForFunction(() => {
+      const img=document.querySelector('.flow-figure-slot [data-visual-src$="EX-0037/start.webp"]');
+      return img?.complete && img.naturalWidth===10;
+    });
     assert.deepEqual(errors,[]);
-    console.log('PASS: WebP inválido rejeitado antes da atualização, 10.4.3 → 10.4.4, confirmação da atualização, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
+    console.log('PASS: WebP inválido rejeitado antes da atualização, '+previousRelease+' → '+release+', confirmação da atualização, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
   } finally {
     await browser?.close();
     if(server && server.exitCode===null){
