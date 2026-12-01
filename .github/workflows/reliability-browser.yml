@@ -42,6 +42,7 @@ jobs:
           node tests/quality-browser.cjs
           node tests/training-focus-browser.cjs
           node tests/workout-builder-browser.cjs
+          node tests/digital-gym-browser.cjs
           node tests/smart-training-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
@@ -79,6 +80,7 @@ jobs:
           SILVA_TEST_BROWSER=webkit node tests/quality-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/training-focus-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/workout-builder-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/digital-gym-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
