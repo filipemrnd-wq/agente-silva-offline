@@ -8,7 +8,7 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,6 +21,9 @@ jobs:
           git fetch --depth=1 origin 4a40a675ceef3a9c17d439d3a6186213c3b79b9c
           mkdir -p /tmp/silva-10.4.4
           git archive FETCH_HEAD | tar -x -C /tmp/silva-10.4.4
+          git fetch --depth=1 origin 02a5e3e1bad7a7387f396d157117ea7f33c9dd20
+          mkdir -p /tmp/silva-10.5
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-10.5
       - name: Install test-only browser tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -35,20 +38,27 @@ jobs:
           node tests/bundled-figures-browser.cjs
           node tests/bundled-figures-update-browser.cjs
           SILVA_PREVIOUS_RELEASE=10.4.4 SILVA_BASELINE=/tmp/silva-10.4.4 node tests/bundled-figures-update-browser.cjs
+          SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
+          node tests/quality-browser.cjs
+          VISUAL_OUT=visual-evidence node tests/training-focus-browser.cjs
+          node tests/workout-builder-browser.cjs
+          node tests/digital-gym-browser.cjs
+          node tests/performance-comparison-browser.cjs
+          node tests/unified-experience-browser.cjs
           node tests/smart-training-browser.cjs
           node tests/reliability-browser.cjs
       - name: Capture actual before and after screens
         if: always()
         run: |
           curl -fsS http://127.0.0.1:8765/ >/dev/null || (python3 -m http.server 8765 --bind 127.0.0.1 &)
-          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/silva-10.4.4 &
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory /tmp/silva-10.5 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
-          SILVA_SMART_BASELINE=1 SILVA_TEST_URL=http://127.0.0.1:8766/ node tests/smart-training-browser.cjs
+          SILVA_TEST_URL=http://127.0.0.1:8766/ node tests/smart-training-browser.cjs
           node tests/visual-compare.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.5-before-after
+          name: silva-11.0-rc-before-after
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
@@ -60,19 +70,31 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Prepare protected update baseline
+        run: |
+          git fetch --depth=1 origin 02a5e3e1bad7a7387f396d157117ea7f33c9dd20
+          mkdir -p /tmp/silva-10.5
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-10.5
       - name: Install WebKit for the mobile figure regression
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
           npx playwright install --with-deps webkit
-      - name: Check automatic images with the PNG fallback
+      - name: Run mobile integration and protected update
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/quality-browser.cjs
+          VISUAL_OUT=visual-evidence SILVA_TEST_BROWSER=webkit node tests/training-focus-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/workout-builder-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/digital-gym-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/performance-comparison-browser.cjs
+          SILVA_TEST_BROWSER=webkit node tests/unified-experience-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
+          SILVA_TEST_BROWSER=webkit SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-10.5-webkit
+          name: silva-11.0-rc-webkit
           path: visual-evidence/
           retention-days: 7

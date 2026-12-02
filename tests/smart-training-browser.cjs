@@ -38,6 +38,7 @@ const size = { width: 390, height: 844 };
     page.on('dialog', d => d.accept());
     await page.goto(process.env.SILVA_TEST_URL || 'http://127.0.0.1:8765/');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller && typeof B !== 'undefined' && !!B);
+    const version = (await page.locator('meta[name="silva-release"]').getAttribute('content')).replace(/\.0$/, '');
     let webkitReloading = false;
     if (useWebKit) {
       await page.evaluate(() => sessionStorage.setItem('silvaTestOffline', '1'));
@@ -59,7 +60,7 @@ const size = { width: 390, height: 844 };
     const state = () => page.evaluate(() => C.clone(B));
     const shot = async (name, fullPage = false) => {
       mkdirSync(out, { recursive: true });
-      await page.screenshot({ path: join(out, (baseline ? '10.4.4' : '10.5') + '-' + name + '.png'), fullPage, animations: 'disabled' });
+      await page.screenshot({ path: join(out, version + '-' + name + '.png'), fullPage, animations: 'disabled' });
     };
     const card = i => page.locator('#flow-ex-' + i);
     const center = locator => locator.evaluate(node => node.scrollIntoView({ block: 'center' }));
