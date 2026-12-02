@@ -4,7 +4,8 @@ const { once } = require('node:events');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
+const useWebKit = process.env.SILVA_TEST_BROWSER === 'webkit';
 
 const previousRelease = process.env.SILVA_PREVIOUS_RELEASE || '10.4.3';
 const candidateHtml = require('node:fs').readFileSync(path.join(__dirname, '../index.html'), 'utf8');
@@ -22,6 +23,13 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(root / "site"), **kwargs)
 
     def do_GET(self):
+        if self.path == "/intelligence.js" and (root / "stale").exists():
+            body = (root / "legacy" / "intelligence.js").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/figuras/biblioteca-10.4.3/EX-0037-start.webp" and (root / "corrupt").exists():
             self.send_response(200)
             self.send_header("Content-Type", "image/webp")
@@ -39,7 +47,9 @@ server.serve_forever()
   const root = await fs.mkdtemp(path.join(os.tmpdir(),'silva-update-'));
   let browser, server;
   try {
-    await fs.symlink(process.env.SILVA_BASELINE || '/tmp/silva-baseline', path.join(root,'site'));
+    const baseline=process.env.SILVA_BASELINE || '/tmp/silva-baseline';
+    await fs.symlink(baseline, path.join(root,'site'));
+    await fs.symlink(baseline, path.join(root,'legacy'));
     server = spawn('python3', ['-u','-c',python,root], {stdio:['ignore','pipe','ignore']});
     const [chunk] = await Promise.race([
       once(server.stdout,'data'),
@@ -47,8 +57,9 @@ server.serve_forever()
     ]);
     const port = Number(chunk.toString().trim());
     assert.ok(port > 0);
-    browser = await chromium.launch({headless:true});
+    browser = await (useWebKit ? webkit : chromium).launch({headless:true});
     const context = await browser.newContext({ viewport:{width:390,height:844} });
+    await context.addInitScript(() => Object.defineProperty(navigator,'connection',{value:{saveData:true}}));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -82,9 +93,9 @@ server.serve_forever()
     await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && B?.sessions.length === 1);
     await fs.symlink(process.cwd(), path.join(root,'candidate'));
-    await fs.writeFile(path.join(root,'corrupt'),'');
+    await fs.writeFile(path.join(root,'stale'),'');
     await fs.rename(path.join(root,'candidate'), path.join(root,'site'));
-    const invalid = await page.evaluate(async () => {
+    const observeCandidate = () => page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration();
       const rejected = new Promise(resolve => registration.addEventListener('updatefound', () => {
         const worker = registration.installing;
@@ -95,18 +106,38 @@ server.serve_forever()
       await registration.update();
       return rejected;
     });
-    assert.equal(invalid, 'redundant');
-    assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
-    assert.equal(await page.evaluate(version => caches.has('silva-offline-'+version+'-r1'), release), false);
-    await fs.unlink(path.join(root,'corrupt'));
+    for(const defect of ['stale','corrupt']){
+      if(defect==='corrupt')await fs.writeFile(path.join(root,defect),'');
+      assert.equal(await observeCandidate(), 'redundant', defect+' candidate must be rejected');
+      assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
+      assert.equal(await page.evaluate(version => caches.has('silva-offline-'+version+'-r1'), release), false);
+      await fs.unlink(path.join(root,defect));
+    }
 
     await page.evaluate(() => nav('Atualizações'));
     await page.locator('[data-action="checkUpdate"]').click();
     await page.locator('[data-action="applyUpdate"]').waitFor();
     assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
+    await page.evaluate(() => nav('Treinar'));
+    await page.locator('[data-action="start"]').click();
+    await page.waitForFunction(() => !!B.draft);
+    const draftId=await page.evaluate(() => B.draft.id);
+    await page.evaluate(() => nav('Atualizações'));
+    assert.equal(await page.locator('[data-action="applyUpdate"]').count(),0);
+    assert.equal(await page.evaluate(() => readUpdatePoint()),undefined);
+    assert.ok(await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()).waiting));
+    await page.evaluate(() => nav('Meu treino'));
+    await page.locator('[data-action="discardDraft"]').first().click();
+    await page.waitForFunction(() => !B.draft);
+    await page.evaluate(() => nav('Atualizações'));
     await page.locator('[data-action="applyUpdate"]').click();
     await page.waitForFunction(version => typeof SILVA_RELEASE !== 'undefined' && SILVA_RELEASE === version && !!B, release);
-    await context.setOffline(true);
+    if(useWebKit){
+      // Shut down the app server so local Blob URLs stay readable without any HTTP fallback.
+      const closed=once(server,'exit');
+      server.kill();
+      await closed;
+    }else await context.setOffline(true);
     await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && B?.sessions.length === 1);
     const after = await page.evaluate(async () => ({main:B,point:await readUpdatePoint(),images:(await visualPackSnapshot()).images}));
@@ -116,6 +147,8 @@ server.serve_forever()
     assert.deepEqual(after.point.data.sessions,snapshot.data.sessions);
     assert.deepEqual(after.point.data.catalog,snapshot.data.catalog);
     assert.deepEqual(after.point.data.routines,snapshot.data.routines);
+    assert.ok(after.point.data.checkpoints.some(checkpoint=>checkpoint.draft.id===draftId));
+    assert.deepEqual(after.main.checkpoints,after.point.data.checkpoints);
     assert.deepEqual(after.images,snapshot.visual);
     await page.evaluate(() => nav('Biblioteca de exercícios'));
     await page.locator('#libraryQuery').fill('Remada unilateral com barra');
@@ -129,7 +162,7 @@ server.serve_forever()
       return img?.complete && img.naturalWidth===10;
     });
     assert.deepEqual(errors,[]);
-    console.log('PASS: WebP inválido rejeitado antes da atualização, '+previousRelease+' → '+release+', confirmação da atualização, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
+    console.log('PASS: recurso antigo e WebP inválido rejeitados antes da atualização, '+previousRelease+' → '+release+', bloqueio com rascunho ativo, recuperação, histórico, cargas, repetições, aparelhos, ponto de recuperação e imagem pessoal intactos após reabrir offline.');
   } finally {
     await browser?.close();
     if(server && server.exitCode===null){

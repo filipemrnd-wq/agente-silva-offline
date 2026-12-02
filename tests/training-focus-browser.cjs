@@ -70,12 +70,22 @@ async function focusedWorkout(page) {
   await click(page,'flowUndo','0:0');
   await page.waitForFunction(() => B.draft.exercises[0].sets[0].done === false && !B.draft.timing.activeRest);
   assert.equal(await page.evaluate(() => B.draft.exercises[0].sets[0].load), 22);
+  await click(page,'flowConfirm','0:1');
+  await page.waitForFunction(() => B.draft.timing.activeRest?.source?.setNumber===2);
+  const details=first.locator('#flow-0-series-0 details');
+  if(await details.getAttribute('open')===null)await details.locator('summary').click();
+  await click(page,'flowRemoveSet','0:0');
+  await page.waitForFunction(() => B.draft.exercises[0].sets.length===2);
+  await first.locator('#flow-0-series-0 summary').click();
+  await click(page,'flowUndo','0:0');
+  await page.waitForFunction(() => B.draft.exercises[0].sets[0].done===false);
+  assert.equal(await page.evaluate(() => B.draft.timing.activeRest),null);
   assert.deepEqual(await page.evaluate(() => B.sessions), previous);
 
   await click(page,'discardDraft');
   await page.waitForFunction(() => !B.draft);
   await page.evaluate(() => window.trustedClicks = 0);
-  await click(page,'startRoutine','FOCUS-ROUTINE');
+  await page.locator(action('startRoutine','FOCUS-ROUTINE')).first().tap();
   let manualScrolls=0;
   for (let i=0;i<6;i++) {
     if(i>0) await page.waitForFunction(index => B.draft.activeIndex === index, i);
@@ -90,12 +100,12 @@ async function focusedWorkout(page) {
         manualScrolls++;
         await confirm.evaluate(button=>button.scrollIntoView({block:'center'}));
       }
-      await confirm.click();
+      await confirm.tap();
       await page.waitForFunction(([x,y]) => B.draft.exercises[x].sets[y].done === true,[i,j]);
     }
     if(i<5) await page.locator('#flow-ex-'+i+' .v10-log').waitFor({state:'hidden'});
   }
-  await click(page,'flowFinish');
+  await page.locator(action('flowFinish')).tap();
   await page.waitForFunction(() => !B.draft && B.sessions.length===6);
   assert.equal(await page.evaluate(() => trustedClicks),20);
   assert.ok(manualScrolls<6, 'A jornada precisa ter menos rolagens manuais que a base');
@@ -104,7 +114,7 @@ async function focusedWorkout(page) {
   await summary.evaluate(node => node.scrollIntoView({block:'start'}));
   await capture(page,'foco-resumo');
   assert.deepEqual(await page.evaluate(() => B.sessions.slice(0,-1)), previous);
-  console.log('FOCO '+JSON.stringify({clicks:20, manualScrolls}));
+  console.log('FOCO '+JSON.stringify({touches:20, manualScrolls}));
 }
 
 async function wakePreference(page) {

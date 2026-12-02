@@ -16,7 +16,7 @@ const { join } = require('node:path');
 
     const click = selector => page.locator(selector).first().click();
     await click('nav [data-go="Perfil"]');
-    await click('[data-go="Minha academia"]');
+    await click('nav [data-go="Academia"]');
     await click('[data-action="openLibrary"]');
     await page.locator('#libraryQuery').fill('bench press');
     const result = page.locator('.library-exercise').filter({ has: page.getByText('Supino reto com barra', { exact: true }) });
@@ -40,7 +40,7 @@ const { join } = require('node:path');
     await waitForDownload;
     try {
       await click('nav [data-go="Perfil"]');
-      await click('[data-go="Minha academia"]');
+      await click('nav [data-go="Academia"]');
       await click('[data-action="openLibrary"]');
     } finally {
       releaseDownload();
