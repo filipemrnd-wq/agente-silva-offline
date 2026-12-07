@@ -1,10 +1,26 @@
 const assert = require('node:assert/strict');
 const {mkdir} = require('node:fs/promises');
 const {join} = require('node:path');
+const {spawn} = require('node:child_process');
+const {once} = require('node:events');
 const {chromium,webkit} = require('playwright');
 
 const engine = process.env.SILVA_TEST_BROWSER === 'webkit' ? webkit : chromium;
+const webkitMode = engine === webkit;
 const url = process.env.SILVA_TEST_URL || 'http://127.0.0.1:8765/';
+const serverCode = `
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+server = ThreadingHTTPServer(("127.0.0.1", 0), SimpleHTTPRequestHandler)
+print(server.server_port, flush=True)
+server.serve_forever()
+`;
+
+async function stopServer(server) {
+  if (!server || server.exitCode !== null || server.signalCode !== null) return;
+  const closed = once(server,'exit');
+  server.kill();
+  await closed;
+}
 const selector = (action,arg) => '[data-action="'+action+'"]'+(arg==null?'':'[data-arg="'+arg+'"]');
 const shot = async (page,name,focus) => {
   if (!process.env.VISUAL_OUT) return;
@@ -15,7 +31,18 @@ const shot = async (page,name,focus) => {
 
 async function run() {
   const browser=await engine.launch({headless:true,executablePath:process.env.SILVA_BROWSER_EXECUTABLE||undefined});
+  let server;
   try{
+    let testUrl = url;
+    if(webkitMode){
+      // WebKit's offline emulation can fail the navigation before the service worker handles it.
+      server = spawn('python3',['-u','-c',serverCode],{cwd:join(__dirname,'..'),stdio:['ignore','pipe','inherit']});
+      const [port] = await Promise.race([
+        once(server.stdout,'data'),
+        once(server,'exit').then(([code])=>{throw Error('Servidor de teste encerrou: '+code)})
+      ]);
+      testUrl = 'http://127.0.0.1:'+Number(port.toString().trim())+'/';
+    }
     const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -32,7 +59,7 @@ async function run() {
     const home=()=>tap(page.locator('[data-go="Hoje"]'));
     const watch=(phrase,count)=>tap(page.getByRole('button',{name:phrase,exact:true}),count);
 
-    await page.goto(url);
+    await page.goto(testUrl);
     await text('Seu treino começa no pulso');
     await shot(page,'01-hoje');
     for(const width of [320,375,390,430]){
@@ -133,7 +160,8 @@ async function run() {
     await page.waitForFunction(()=>B.draft?.timing?.pausedAt!=null);
     assert.equal(await page.evaluate(()=>L.status(B.draft,B.draft.exercises[0])),'paused');
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:60000});
-    await context.setOffline(true);
+    if(webkitMode)await stopServer(server);
+    else await context.setOffline(true);
     await page.reload();
     await text('Treino sem relógio');
     await action('start');
@@ -146,6 +174,9 @@ async function run() {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
     assert.deepEqual(errors,[]);
     console.log(engine.name()+' · 28 toques essenciais, retomada offline, encerramento parcial e relógio manual verificados');
-  }finally{await browser.close()}
+  }finally{
+    await browser.close();
+    await stopServer(server);
+  }
 }
 run().catch(error=>{console.error(error);process.exitCode=1});
