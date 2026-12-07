@@ -24,6 +24,9 @@ jobs:
           git fetch --depth=1 origin 02a5e3e1bad7a7387f396d157117ea7f33c9dd20
           mkdir -p /tmp/silva-10.5
           git archive FETCH_HEAD | tar -x -C /tmp/silva-10.5
+          git fetch --depth=1 origin 2fd8ab9d7a21ac5e0d9252672520c16e6eb1bfa0
+          mkdir -p /tmp/silva-11.0
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-11.0
       - name: Install test-only browser tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -39,7 +42,10 @@ jobs:
           node tests/bundled-figures-update-browser.cjs
           SILVA_PREVIOUS_RELEASE=10.4.4 SILVA_BASELINE=/tmp/silva-10.4.4 node tests/bundled-figures-update-browser.cjs
           SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
+          SILVA_PREVIOUS_RELEASE=11.0.0 SILVA_BASELINE=/tmp/silva-11.0 node tests/bundled-figures-update-browser.cjs
           node tests/quality-browser.cjs
+          node tests/workout-lifecycle.test.cjs
+          VISUAL_OUT=visual-evidence/lifecycle-chromium node tests/workout-lifecycle-browser.cjs
           VISUAL_OUT=visual-evidence node tests/training-focus-browser.cjs
           node tests/workout-builder-browser.cjs
           node tests/digital-gym-browser.cjs
@@ -58,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-11.0-rc-before-after
+          name: silva-browser-chromium
           path: visual-evidence/
           retention-days: 7
           if-no-files-found: error
@@ -75,6 +81,9 @@ jobs:
           git fetch --depth=1 origin 02a5e3e1bad7a7387f396d157117ea7f33c9dd20
           mkdir -p /tmp/silva-10.5
           git archive FETCH_HEAD | tar -x -C /tmp/silva-10.5
+          git fetch --depth=1 origin 2fd8ab9d7a21ac5e0d9252672520c16e6eb1bfa0
+          mkdir -p /tmp/silva-11.0
+          git archive FETCH_HEAD | tar -x -C /tmp/silva-11.0
       - name: Install WebKit for the mobile figure regression
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
@@ -85,6 +94,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           SILVA_TEST_BROWSER=webkit node tests/automatic-figures-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/quality-browser.cjs
+          VISUAL_OUT=visual-evidence/lifecycle-webkit SILVA_TEST_BROWSER=webkit node tests/workout-lifecycle-browser.cjs
           VISUAL_OUT=visual-evidence SILVA_TEST_BROWSER=webkit node tests/training-focus-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/workout-builder-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/digital-gym-browser.cjs
@@ -92,9 +102,10 @@ jobs:
           SILVA_TEST_BROWSER=webkit node tests/unified-experience-browser.cjs
           SILVA_TEST_BROWSER=webkit node tests/smart-training-browser.cjs
           SILVA_TEST_BROWSER=webkit SILVA_PREVIOUS_RELEASE=10.5.0 SILVA_BASELINE=/tmp/silva-10.5 node tests/bundled-figures-update-browser.cjs
+          SILVA_TEST_BROWSER=webkit SILVA_PREVIOUS_RELEASE=11.0.0 SILVA_BASELINE=/tmp/silva-11.0 node tests/bundled-figures-update-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: silva-11.0-rc-webkit
+          name: silva-browser-webkit
           path: visual-evidence/
           retention-days: 7

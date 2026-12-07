@@ -1,4 +1,4 @@
-// silva-build: 11.0.0-r1
+// silva-build: 12.0.0-r1
 (function(root){'use strict';
 const shift=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const valid=t=>!t.warmup&&t.done!==false&&Number.isFinite(t.load)&&t.load>=0&&Number.isSafeInteger(t.reps)&&t.reps>0;

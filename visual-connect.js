@@ -1,4 +1,4 @@
-// silva-build: 11.0.0-r1
+// silva-build: 12.0.0-r1
 (function(root){'use strict';
 const entries={
 'EX-0001':{primary:'Peitoral maior',secondary:'Tríceps, deltoide anterior',kind:'bench'},
