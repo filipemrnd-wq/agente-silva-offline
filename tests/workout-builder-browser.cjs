@@ -69,7 +69,7 @@ const click=(page,name,arg)=>page.locator(control(name,arg)).first().click();
     assert.equal(await page.locator('#routineWeekDay6').inputValue(),'');
     await page.locator('#routineWeekDay6').selectOption(duplicate.id);
     await click(page,'saveRoutineWeek');
-    await page.waitForFunction(()=>B.preferences.routineWeek[6]!=null);
+    await page.waitForFunction(()=>B.preferences.routineWeek?.[6]!=null);
     await page.reload();
     await page.getByRole('button',{name:'Iniciar ficha de hoje'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Iniciar ficha de hoje'}).getAttribute('data-arg'),duplicate.id);

@@ -23,6 +23,15 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(root / "site"), **kwargs)
 
     def do_GET(self):
+        if self.path == "/sw.js":
+            phase = next((label for label in ("stale", "corrupt") if (root / label).exists()), "clean")
+            body = (root / "site" / "sw.js").read_bytes() + ("\\n// test phase: " + phase).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/intelligence.js" and (root / "stale").exists():
             body = (root / "legacy" / "intelligence.js").read_bytes()
             self.send_response(200)
@@ -57,7 +66,47 @@ server.serve_forever()
     ]);
     const port = Number(chunk.toString().trim());
     assert.ok(port > 0);
-    browser = await (useWebKit ? webkit : chromium).launch({headless:true});
+    browser = await (useWebKit ? webkit : chromium).launch({headless:true,executablePath:process.env.SILVA_BROWSER_EXECUTABLE||undefined});
+    const origin = 'http://127.0.0.1:' + port + '/';
+    const switchSite = async target => {
+      await fs.symlink(target, path.join(root,'next'));
+      await fs.rename(path.join(root,'next'), path.join(root,'site'));
+    };
+    for (const defect of ['stale','corrupt']) {
+      const isolated = await browser.newContext();
+      try {
+        const probe = await isolated.newPage();
+        await probe.goto(origin);
+        await probe.waitForFunction(() => !!navigator.serviceWorker.controller && typeof B !== 'undefined' && !!B);
+        assert.equal(await probe.evaluate(() => SILVA_RELEASE),previousRelease);
+        await fs.writeFile(path.join(root,defect),'');
+        await switchSite(process.cwd());
+        const result = await probe.evaluate(async () => {
+          const registration = await navigator.serviceWorker.getRegistration();
+          const installed = new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('No candidate service worker observed')),45000);
+            registration.addEventListener('updatefound', () => {
+              const worker = registration.installing;
+              worker.addEventListener('statechange', () => {
+                if (!['redundant','installed'].includes(worker.state)) return;
+                clearTimeout(timeout);
+                resolve(worker.state);
+              });
+            }, {once:true});
+          });
+          await registration.update();
+          return installed;
+        });
+        assert.equal(result,'redundant',defect+' candidate must be rejected');
+        assert.equal(await probe.evaluate(() => SILVA_RELEASE),previousRelease);
+        assert.equal(await probe.evaluate(version => caches.has('silva-offline-'+version+'-r1'),release),false);
+      } finally {
+        await isolated.close();
+        await fs.rm(path.join(root,defect),{force:true});
+        await switchSite(baseline);
+      }
+    }
+
     const context = await browser.newContext({ viewport:{width:390,height:844} });
     await context.addInitScript(() => Object.defineProperty(navigator,'connection',{value:{saveData:true}}));
     const page = await context.newPage();
@@ -92,27 +141,7 @@ server.serve_forever()
     });
     await page.reload();
     await page.waitForFunction(() => typeof B !== 'undefined' && B?.sessions.length === 1);
-    await fs.symlink(process.cwd(), path.join(root,'candidate'));
-    await fs.writeFile(path.join(root,'stale'),'');
-    await fs.rename(path.join(root,'candidate'), path.join(root,'site'));
-    const observeCandidate = () => page.evaluate(async () => {
-      const registration = await navigator.serviceWorker.getRegistration();
-      const rejected = new Promise(resolve => registration.addEventListener('updatefound', () => {
-        const worker = registration.installing;
-        worker.addEventListener('statechange', () => {
-          if (['redundant','installed'].includes(worker.state))resolve(worker.state);
-        });
-      }, {once:true}));
-      await registration.update();
-      return rejected;
-    });
-    for(const defect of ['stale','corrupt']){
-      if(defect==='corrupt')await fs.writeFile(path.join(root,defect),'');
-      assert.equal(await observeCandidate(), 'redundant', defect+' candidate must be rejected');
-      assert.equal(await page.evaluate(() => SILVA_RELEASE), previousRelease);
-      assert.equal(await page.evaluate(version => caches.has('silva-offline-'+version+'-r1'), release), false);
-      await fs.unlink(path.join(root,defect));
-    }
+    await switchSite(process.cwd());
 
     await page.evaluate(() => nav('Atualizações'));
     await page.locator('[data-action="checkUpdate"]').click();
